@@ -52,7 +52,7 @@ public final class RoyalItemsPlugin extends JavaPlugin {
         setupInventorySweep();
         setupMetrics();
         if (getConfig().getBoolean("update-checker", true)) {
-            new UpdateChecker(this, "joogiebear/RoyalItems").check();
+            new UpdateChecker(this, "RoyalMCPlugins/RoyalItems").check();
         }
 
         getLogger().info("RoyalItems enabled: " + service.all().size() + " formatted item(s).");
