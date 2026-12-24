@@ -4,7 +4,7 @@ RoyalItems now writes its name to the item's own name (the `item_name` component
 custom name. To vanilla a custom name means "renamed by a player", so it caused:
 
 - an unrenamed name tag naming a mob "Name Tag" (and being used up);
-- placed boats, minecarts, armor stands, end crystals, spawn-egg mobs and bucketed fish taking the
+- placed boats, minecarts, armor stands, spawn-egg mobs and bucketed fish taking the
   item's name ("Oak Boat" labels, a mob called "Zombie Spawn Egg"), and the broken entity dropping an
   item that kept only that name and was never dressed again;
 - floating labels on framed items and "using [Diamond Sword]" death messages.

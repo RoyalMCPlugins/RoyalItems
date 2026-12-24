@@ -58,6 +58,13 @@ class FormatListenerTest {
         listener.cleanEntity(named);
         verify(named, never()).customName(any());
 
+        // a hologram or shop label showing an item's name
+        org.bukkit.entity.ArmorStand label = mock(org.bukkit.entity.ArmorStand.class);
+        when(label.customName()).thenReturn(ours);
+        when(label.isCustomNameVisible()).thenReturn(true);
+        listener.cleanEntity(label);
+        verify(label, never()).customName(any());
+
         Player player = mock(Player.class);
         when(player.customName()).thenReturn(ours);
         listener.cleanEntity(player);

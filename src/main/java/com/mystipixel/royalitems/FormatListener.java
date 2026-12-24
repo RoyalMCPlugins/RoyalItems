@@ -83,13 +83,19 @@ public final class FormatListener implements Listener {
     }
 
     // Items dressed before 2026.52 kept our name in custom_name, which vanilla copies onto the entity
-    // a boat, minecart, armor stand, end crystal, spawn egg or fish bucket creates: an "Oak Boat"
+    // a boat, minecart, armor stand, spawn egg or fish bucket creates: an "Oak Boat"
     // label, a mob called "Zombie Spawn Egg". Such stacks are migrated as soon as they are touched,
     // but one used first still names its entity: take the name off. A player's name is never one of
     // ours (anvil names are plain text), so only an exact rendered name is removed.
     @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityPlace(org.bukkit.event.entity.EntityPlaceEvent event) {
         clearOurNameNextTick(event.getEntity());
+    }
+
+    // dispensers don't fire EntityPlaceEvent
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
+    public void onVehicleCreate(org.bukkit.event.vehicle.VehicleCreateEvent event) {
+        clearOurNameNextTick(event.getVehicle());
     }
 
     @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
@@ -125,20 +131,20 @@ public final class FormatListener implements Listener {
     }
 
     void cleanEntity(org.bukkit.entity.Entity entity) {
-        if (entity instanceof Player || entity instanceof Item) {
-            return;
-        }
         if (entity instanceof org.bukkit.entity.ItemFrame frame) {
             ItemStack framed = frame.getItem();
             if (service.getItemId(framed) != null) {
                 ItemStack refreshed = service.formatIfSupported(framed);
                 if (refreshed != framed) frame.setItem(refreshed, false);
             }
+            return;
         }
-        net.kyori.adventure.text.Component name = entity.customName();
-        if (name != null && service.isRenderedName(name)) {
+        // Only what an item can create. An always-visible name was set by a plugin (a hologram, a shop
+        // label that shows an item's name): placing an item never makes the name visible.
+        boolean fromItem = entity instanceof org.bukkit.entity.Vehicle
+                || entity instanceof org.bukkit.entity.ArmorStand || entity instanceof org.bukkit.entity.Mob;
+        if (fromItem && !entity.isCustomNameVisible() && service.isRenderedName(entity.customName())) {
             entity.customName(null);
-            entity.setCustomNameVisible(false);
         }
     }
 
