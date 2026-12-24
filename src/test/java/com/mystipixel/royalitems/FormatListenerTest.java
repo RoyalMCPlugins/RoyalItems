@@ -1,11 +1,14 @@
 package com.mystipixel.royalitems;
 
+import org.bukkit.Material;
 import org.bukkit.entity.Item;
+import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class FormatListenerTest {
@@ -38,5 +41,30 @@ class FormatListenerTest {
         new FormatListener(mock(RoyalItemsPlugin.class), service).onPickup(event);
 
         verify(entity).setItemStack(dressed);
+    }
+
+    // a Material spy, so the registry-backed isAir() is never really called
+    private static ItemStack stackOf(Material material) {
+        ItemStack stack = mock(ItemStack.class);
+        Material type = spy(material);
+        doReturn(material == Material.AIR).when(type).isAir();
+        doReturn(type).when(stack).getType();
+        return stack;
+    }
+
+    // A dressed remainder left in the output slot no longer matches the plain recipe output, so the
+    // furnace stops. Only a click that empties the slot onto an empty cursor may dress it.
+    @Test void onlyTakingTheWholeFurnaceOutputDressesIt() {
+        ItemStack empty = stackOf(Material.AIR);
+        ItemStack ingots = stackOf(Material.IRON_INGOT);
+        assertTrue(FormatListener.takesWholeStack(InventoryAction.PICKUP_ALL, empty));
+        assertTrue(FormatListener.takesWholeStack(InventoryAction.PICKUP_ALL, null));
+        assertFalse(FormatListener.takesWholeStack(InventoryAction.PICKUP_ALL, ingots));
+        assertFalse(FormatListener.takesWholeStack(InventoryAction.PICKUP_HALF, empty));
+        assertFalse(FormatListener.takesWholeStack(InventoryAction.PICKUP_ONE, empty));
+        assertFalse(FormatListener.takesWholeStack(InventoryAction.PICKUP_SOME, empty));
+        assertFalse(FormatListener.takesWholeStack(InventoryAction.MOVE_TO_OTHER_INVENTORY, empty));
+        assertFalse(FormatListener.takesWholeStack(InventoryAction.HOTBAR_SWAP, empty));
+        assertFalse(FormatListener.takesWholeStack(InventoryAction.COLLECT_TO_CURSOR, empty));
     }
 }

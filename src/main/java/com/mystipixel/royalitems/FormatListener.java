@@ -131,9 +131,13 @@ public final class FormatListener implements Listener {
         }
     }
 
+    // Only a click that takes the whole output onto an empty cursor is dressed here. Any other click
+    // (half, one, onto a held stack, a shift-click that doesn't fit) leaves part of the stack in the
+    // slot, and a dressed remainder no longer matches the plain recipe output, so the furnace stops.
+    // Whatever is taken some other way is dressed when the inventory closes.
     @EventHandler(ignoreCancelled = true)
     public void onFurnaceTake(InventoryClickEvent event) {
-        if (event.getSlotType() != InventoryType.SlotType.RESULT) {
+        if (event.getSlotType() != InventoryType.SlotType.RESULT || !takesWholeStack(event.getAction(), event.getCursor())) {
             return;
         }
         InventoryType type = event.getInventory().getType();
@@ -143,6 +147,11 @@ public final class FormatListener implements Listener {
         if (service.worldEnabled(event.getWhoClicked().getWorld())) {
             replaceCurrent(event);
         }
+    }
+
+    static boolean takesWholeStack(org.bukkit.event.inventory.InventoryAction action, ItemStack cursor) {
+        return action == org.bukkit.event.inventory.InventoryAction.PICKUP_ALL
+                && (cursor == null || cursor.getType().isAir());
     }
 
     @EventHandler(ignoreCancelled = true)
