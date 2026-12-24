@@ -95,6 +95,8 @@ public final class FormattedItemService {
     private final Map<FormattedItemDefinition, Rendered> rendered = new java.util.IdentityHashMap<>();
     // stamps of every name the catalog renders, to recognise one of ours copied onto an entity
     private final Set<String> nameStamps = new HashSet<>();
+    // the plain English names in it, to recognise one written while its item had another rarity
+    private final Set<String> automaticNames = new HashSet<>();
     // concurrent: getTag/getFuelId are public and may be called off-thread
     private final Map<String, NamespacedKey> tagKeys = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<String, Rarity> rarities = new HashMap<>();
@@ -103,6 +105,7 @@ public final class FormattedItemService {
     // per-load state, only set on the throwaway instance that reload() builds
     private boolean lenient;
     private int skipped;
+    private boolean incomplete;     // something in the files was ignored without being skipped as broken
     private final Set<String> unknownRarities = new java.util.TreeSet<>();
 
     public FormattedItemService(Plugin plugin) {
@@ -137,6 +140,7 @@ public final class FormattedItemService {
         templates.clear(); templates.putAll(next.templates);
         rendered.clear(); rendered.putAll(next.rendered);
         nameStamps.clear(); nameStamps.addAll(next.nameStamps);
+        automaticNames.clear(); automaticNames.addAll(next.automaticNames);
         rarities.clear(); rarities.putAll(next.rarities);
         rules.clear(); rules.addAll(next.rules);
         disabledWorlds.clear(); disabledWorlds.addAll(next.disabledWorlds);
@@ -183,8 +187,17 @@ public final class FormattedItemService {
         loadRules(plugin.getConfig().getConfigurationSection("rules"), "config.yml");
         loadRules(fileSection("rules.yml", "rules"), "rules.yml");
         int expanded = expandRules();
-        // an entry skipped over a typo is not a removed one: keep its items as they are
-        stripRemoved = skipped == 0 && "strip".equalsIgnoreCase(plugin.getConfig().getString("removed-items", "keep"));
+        if ("strip".equalsIgnoreCase(plugin.getConfig().getString("removed-items", "keep"))) {
+            for (File file : yamlFiles(new File(plugin.getDataFolder(), "items"))) {
+                checkComplete(file, "formatted-items");
+            }
+            checkComplete(new File(plugin.getDataFolder(), "rules.yml"), "rules");
+            // an entry lost to a typo is not a removed one: keep its items as they are
+            stripRemoved = skipped == 0 && !incomplete;
+            if (!stripRemoved) {
+                logger.warning("removed-items: strip is off until the entries named above are fixed.");
+            }
+        }
 
         logger.info("Loaded " + byId.size() + " item(s): " + explicit + " defined, " + expanded
                 + " from " + rules.size() + " rule(s), " + rarities.size() + " rarities.");
@@ -192,6 +205,42 @@ public final class FormattedItemService {
             logger.warning("Unknown rarity " + unknownRarities + ": those items are shown as common. "
                     + "Fix the spelling or define it in rarities.yml.");
         }
+    }
+
+    // Bukkit's config silently drops an entry without settings and a file under a misspelled heading;
+    // the raw YAML still shows them
+    private void checkComplete(File file, String heading) {
+        if (!file.isFile()) {
+            return;
+        }
+        Object root;
+        try {
+            root = new org.yaml.snakeyaml.Yaml(new org.yaml.snakeyaml.constructor.SafeConstructor(
+                    new org.yaml.snakeyaml.LoaderOptions())).load(java.nio.file.Files.readString(file.toPath()));
+        } catch (java.io.IOException | org.yaml.snakeyaml.error.YAMLException ex) {
+            incomplete("Cannot check " + file.getName() + ": " + ex.getMessage());
+            return;
+        }
+        if (!(root instanceof Map<?, ?> map) || map.isEmpty()) {
+            return;     // nothing but comments
+        }
+        if (!map.containsKey(heading)) {
+            incomplete(file.getName() + " has no '" + heading + ":' heading, so nothing in it is used.");
+        } else if (map.get(heading) instanceof Map<?, ?> entries) {
+            entries.forEach((id, body) -> {
+                if (!(body instanceof Map)) {
+                    incomplete("'" + id + "' in " + file.getName() + " has no settings and is ignored. Write '"
+                            + id + ": {}' to use the defaults.");
+                }
+            });
+        } else if (map.get(heading) != null) {
+            incomplete("'" + heading + "' in " + file.getName() + " is not a list of entries.");
+        }
+    }
+
+    private void incomplete(String problem) {
+        incomplete = true;
+        logger.warning(problem);
     }
 
     private void skipOrThrow(RuntimeException ex, String what) {
@@ -277,6 +326,9 @@ public final class FormattedItemService {
                 // validated here so a bad tag drops the whole rule rather than failing mid-expansion
                 rule.extraTags().keySet().forEach(this::validateTag);
                 rules.add(rule);
+                if (!rule.unknownMaterials().isEmpty()) {
+                    incomplete("Rule '" + id + "' in " + source + " lists unknown materials " + rule.unknownMaterials() + ".");
+                }
             } catch (RuntimeException ex) {
                 skipOrThrow(ex, "rule '" + id + "' in " + source);
             }
@@ -292,15 +344,10 @@ public final class FormattedItemService {
             if (sec == null) {
                 continue;
             }
-            FormattedItemDefinition def;
             try {
-                def = parse(id.toLowerCase(Locale.ROOT), sec);
-            } catch (RuntimeException ex) {
+                register(parse(id.toLowerCase(Locale.ROOT), sec));
+            } catch (RuntimeException ex) {     // register parses the name and lore text
                 skipOrThrow(ex, "item '" + id + "' in " + source);
-                continue;
-            }
-            if (def != null) {
-                register(def);
             }
         }
     }
@@ -316,8 +363,16 @@ public final class FormattedItemService {
                 continue;   // explicit entries and earlier rules claim first
             }
             for (FormattingRule rule : rules) {
-                if (rule.matches(material) && register(expand(rule, material))) {
-                    count++;
+                if (!rule.matches(material)) {
+                    continue;
+                }
+                try {
+                    if (register(expand(rule, material))) {
+                        count++;
+                        break;
+                    }
+                } catch (RuntimeException ex) {
+                    skipOrThrow(ex, "the rule for " + material);
                     break;
                 }
             }
@@ -374,6 +429,9 @@ public final class FormattedItemService {
         Rendered look = rendered.get(def);
         if (look != null && look.name() != null) {
             nameStamps.add(look.englishStamp());
+            if (def.translationKey() != null) {
+                automaticNames.add(def.vanillaName());
+            }
         }
         return true;
     }
@@ -530,11 +588,19 @@ public final class FormattedItemService {
     /**
      * Whether {@code stack} is the vanilla item with nothing added but, at most, our dress, whichever
      * version of the definition it carries and also while formatting is off. False for a renamed,
-     * enchanted, damaged or filled item and for another plugin's.
+     * enchanted, damaged or filled item, for another plugin's, and for a catalog item of its own that
+     * only borrows the material (an entry with {@code material:}).
      */
     public boolean isPlain(ItemStack stack) {
         if (stack == null || stack.getType().isAir()) {
             return false;
+        }
+        String id = getItemId(stack);
+        if (id != null && !id.equals(stack.getType().name().toLowerCase(Locale.ROOT))) {
+            FormattedItemDefinition standard = byMaterial.get(stack.getType());
+            if (standard == null || !standard.id().equals(id)) {
+                return false;
+            }
         }
         ItemStack bare = strip(stack);
         return !bare.hasItemMeta() || bare.isSimilar(new ItemStack(bare.getType()));
@@ -609,10 +675,10 @@ public final class FormattedItemService {
     }
 
     // Rewrites only the fields the definition owns, on the existing meta, so anvil enchants and damage
-    // survive. Items whose definition was removed are left alone unless removed-items is strip. An item whose material changed under
-    // our tag (a smithing upgrade, a dyed shulker box: both copy every component) takes the new
-    // material's dress, or loses ours if that material has none, so it isn't named and tagged as the
-    // old item.
+    // survive. Items whose definition was removed are left alone unless removed-items is strip. An item
+    // whose material changed under our tag (a smithing upgrade, a dyed shulker box: both copy every
+    // component) takes the new material's dress, or loses ours if that material has none, so it isn't
+    // named and tagged as the old item.
     private ItemStack refreshIfStale(ItemStack stack, String id) {
         FormattedItemDefinition def = byId.get(id);
         if (def == null && !stripRemoved) {
@@ -803,7 +869,8 @@ public final class FormattedItemService {
             return null;
         }
         Rendered look = rendered.computeIfAbsent(def, FormattedItemService::render);
-        if (look.name() == null || !look.englishStamp().equals(fingerprint(meta.displayName()))) {
+        if (look.name() == null || !(look.englishStamp().equals(fingerprint(meta.displayName()))
+                || (def.translationKey() != null && isAutomaticName(meta.displayName(), def.vanillaName())))) {
             return null;
         }
         ItemStack copy = stack.clone();
@@ -818,7 +885,29 @@ public final class FormattedItemService {
      * was copied there from an item dressed before 2026.52, not given by a player.
      */
     public boolean isRenderedName(Component name) {
-        return name != null && !nameStamps.isEmpty() && nameStamps.contains(fingerprint(name));
+        if (name == null || nameStamps.isEmpty()) {
+            return false;
+        }
+        if (nameStamps.contains(fingerprint(name))) {
+            return true;
+        }
+        String plain = plain(name);
+        return automaticNames.contains(plain) && isAutomaticName(name, plain);
+    }
+
+    // Whether name is the automatic name of an item called vanillaName in any rarity: the item may have
+    // had another one when it was dressed. White is what the plugin's own defaults used.
+    private boolean isAutomaticName(Component name, String vanillaName) {
+        if (!styledByUs(name) || !plain(name).equals(vanillaName)) {
+            return false;
+        }
+        String print = fingerprint(name);
+        return print.equals(fingerprint(text(Rarity.DEFAULT.color() + vanillaName)))
+                || rarities.values().stream().anyMatch(r -> print.equals(fingerprint(text(r.color() + vanillaName))));
+    }
+
+    private static String plain(Component name) {
+        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(name);
     }
 
     /** Whether {@code stack} is ours and dressed with {@code def} as it is now, in the current format. */
@@ -886,12 +975,32 @@ public final class FormattedItemService {
     }
 
     /**
-     * Take our dress off everything in a player's inventory and ender chest; returns how many stacks had
-     * it. With {@code dryRun} nothing is changed. Items inside shulker boxes and bundles are not reached.
+     * Take our dress off everything in a player's inventory, ender chest, cursor and open crafting grid;
+     * returns how many stacks had it. With {@code dryRun} nothing is changed. Items inside shulker boxes and bundles are not reached.
      */
     public int stripInventory(Player player, boolean dryRun) {
-        return rewrite(player.getInventory(), this::strip, dryRun)
+        int count = rewrite(player.getInventory(), this::strip, dryRun)
                 + rewrite(player.getEnderChest(), this::strip, dryRun);
+        ItemStack held = player.getItemOnCursor();
+        ItemStack bare = strip(held);
+        if (bare != held) {
+            if (!dryRun) player.setItemOnCursor(bare);
+            count++;
+        }
+        if (player.getOpenInventory().getTopInventory() instanceof org.bukkit.inventory.CraftingInventory grid) {
+            ItemStack[] matrix = grid.getMatrix();
+            int changed = 0;
+            for (int i = 0; i < matrix.length; i++) {
+                ItemStack after = strip(matrix[i]);
+                if (after != matrix[i]) {
+                    matrix[i] = after;
+                    changed++;
+                }
+            }
+            if (changed > 0 && !dryRun) grid.setMatrix(matrix);
+            count += changed;
+        }
+        return count;
     }
 
     // writes back only the slots that changed; returns how many

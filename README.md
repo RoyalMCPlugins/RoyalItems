@@ -125,7 +125,8 @@ formatted-items:
 
 With no `lore:` the footer auto-fills from `auto-lore` in `config.yml`: by default `&8<category>`, a blank
 line, and the rarity display, with `Collection Item` as the category when an entry has none. With no
-`name:` the item keeps its vanilla name, translated by each player's client, in the rarity colour. `tags:` adds any further
+`name:` the item keeps its vanilla name, translated by each player's client, in the rarity colour (an entry whose
+key is not its material's name is named after the key). An entry with no settings at all is written `coal: {}`. `tags:` adds any further
 identity values, `material:` overrides the material, `tooltip-style:` overrides the border.
 
 ### Regenerating the catalog
@@ -172,7 +173,7 @@ they can stack. Existing decoration is not stripped when automatic formatting is
 ### Taking the dress off
 
 Set `enabled: false`, reload, then run `/royalitems strip all` (add `--dry-run` to only count). It turns the
-dressed items in the inventory and ender chest of online players back into plain vanilla items; names and
+dressed items in the inventory, ender chest, cursor and crafting grid of online players back into plain vanilla items; names and
 lore a player or another plugin added stay. Items in chests, and players who are offline, are not reached.
 
 ---
@@ -231,7 +232,7 @@ if (rsp != null) {
 
 A plugin that must tell "just a coal" from a custom item should ask `isPlain(stack)`: it is true for an
 undressed vanilla item and for one dressed by any version of its definition, also while RoyalItems is
-disabled in the config.
+disabled in the config. A catalog item that only borrows a material (`material:` in its entry) is not plain.
 
 **Soft dependency (no compile-time link):** read the PDC directly, or look up the service by class name
 via reflection — the identity keys are `NamespacedKey(royalitems, "item_id")`, `…"rarity"`, `…"fuel_id"`, etc. Add

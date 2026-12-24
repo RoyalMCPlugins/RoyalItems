@@ -35,6 +35,8 @@ keep working: players' dressed items are brought up to date on join and after a 
   that appears already enchanted, `removed-items: strip` turns items back to plain when their entry is gone.
 - **`/royalitems strip <player|all> [--dry-run]`** (permission `royalitems.strip`) takes the dress off. Set
   `enabled: false` first, or items are dressed again as they are used.
+- **Shields** are dressed too. An existing catalog has no `shield` entry, so the catch-all rule in
+  `rules.yml` covers them.
 - **Coal** in the default overrides no longer carries minion lore. It keeps its `fuel_id`.
 
 # RoyalItems 2026.37.0

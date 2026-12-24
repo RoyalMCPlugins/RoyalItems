@@ -542,6 +542,41 @@ class FormattedItemServiceTest {
         assertSame(bare, service.strip(bare));
     }
 
+    // the rarity an item had when it was dressed may differ from the one it has now
+    @Test void anOldNameInAnotherRaritysColourIsRecognised() throws Exception {
+        translated(Material.ARMOR_STAND, "Armor Stand", "item.minecraft.armor_stand");
+        StackState drop = new StackState(Material.ARMOR_STAND, ItemMeta.class);
+        drop.name = Component.text("Armor Stand", net.kyori.adventure.text.format.NamedTextColor.WHITE)
+                .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false);
+        assertEquals("armor_stand", service.getItemId(service.formatIfSupported(drop.stack)));
+        StackState renamed = new StackState(Material.ARMOR_STAND, ItemMeta.class);
+        renamed.name = Component.text("Armor Stand");
+        assertSame(renamed.stack, service.formatIfSupported(renamed.stack));
+    }
+
+    @Test void aCatalogItemThatBorrowsAMaterialIsNotPlain() throws Exception {
+        define(Material.COAL, "Coal", List.of("Common"), Map.of());
+        StackState special = new StackState(Material.COAL, ItemMeta.class);
+        special.tags.put(new NamespacedKey("royalitems", "item_id"), "super_coal");
+        assertFalse(service.isPlain(special.stack));
+    }
+
+    @Test void removedItemsAreNotStrippedWhileAnEntryIsUnreadable() throws Exception {
+        config.set("removed-items", "strip");
+        Path items = Files.createDirectory(directory.resolve("items"));
+        service.reload();
+        assertTrue(this.<Boolean>field("stripRemoved"));
+        for (String broken : List.of("formatted-items:\n  coal:\n", "formatted-items:\n  coal: rare\n",
+                "formated-items:\n  coal: {rarity: rare}\n")) {
+            Files.writeString(items.resolve("a.yml"), broken);
+            service.reload();
+            assertFalse(this.<Boolean>field("stripRemoved"), broken);
+        }
+        Files.writeString(items.resolve("a.yml"), "# nothing here\n");
+        service.reload();
+        assertTrue(this.<Boolean>field("stripRemoved"));
+    }
+
     @Test void itemsWithARemovedDefinitionAreKeptUnlessConfigured() throws Exception {
         define(Material.COAL, "Coal", List.of("Common"), Map.of());
         ItemStack dressed = service.formatIfSupported(new StackState(Material.COAL, ItemMeta.class).stack);
