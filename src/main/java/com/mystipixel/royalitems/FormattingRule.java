@@ -27,10 +27,11 @@ public final class FormattingRule {
     private final String nameTemplate;
     private final List<String> loreTemplate;
     private final Map<String, String> extraTags;   // PDC tags beyond item_id; values may hold placeholders
+    private final List<String> unknownMaterials;
 
     private FormattingRule(List<Pattern> globs, Set<Material> materials, String category, String defaultRarity,
                            Map<String, String> tierRarity, String nameTemplate, List<String> loreTemplate,
-                           Map<String, String> extraTags) {
+                           Map<String, String> extraTags, List<String> unknownMaterials) {
         this.globs = globs;
         this.materials = materials;
         this.category = category;
@@ -39,6 +40,7 @@ public final class FormattingRule {
         this.nameTemplate = nameTemplate;
         this.loreTemplate = loreTemplate;
         this.extraTags = extraTags;
+        this.unknownMaterials = List.copyOf(unknownMaterials);
     }
 
     public static FormattingRule parse(ConfigurationSection sec) {
@@ -47,10 +49,13 @@ public final class FormattingRule {
             globs.add(globToPattern(g));
         }
         Set<Material> materials = EnumSet.noneOf(Material.class);
+        List<String> unknown = new ArrayList<>();
         for (String m : sec.getStringList("materials")) {
             Material mat = Material.matchMaterial(m);
             if (mat != null) {
                 materials.add(mat);
+            } else {
+                unknown.add(m);
             }
         }
         String category = sec.getString("category", null);
@@ -76,7 +81,12 @@ public final class FormattingRule {
         }
 
         return new FormattingRule(globs, materials, category, defaultRarity, tierRarity,
-                nameTemplate, loreTemplate, extraTags);
+                nameTemplate, loreTemplate, extraTags, unknown);
+    }
+
+    /** Names in {@code materials:} that this Minecraft version doesn't have. */
+    List<String> unknownMaterials() {
+        return unknownMaterials;
     }
 
     public boolean matches(Material material) {

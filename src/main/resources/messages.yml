@@ -4,7 +4,7 @@
 
 no-permission: "&cYou don't have permission for that."
 player-not-online: "&cPlayer '%player%' is not online."
-usage: "&7Usage: /%label% <give|reload|inspect|formatinv|export>"
+usage: "&7Usage: /%label% <give|reload|inspect|formatinv|strip|export>"
 
 give:
   usage: "&7Usage: /royalitems give <player> <id> [amount]"
@@ -14,6 +14,13 @@ give:
 formatinv:
   usage: "&7Usage: /royalitems formatinv <player>"
   done: "&aDressed %count% stack(s) in %player%'s inventory."
+
+# Takes our name, lore, border and tags off again, in the inventory and ender chest of online players.
+strip:
+  usage: "&7Usage: /royalitems strip <player|all> [--dry-run]"
+  done: "&aStripped %count% stack(s) of %players% player(s)."
+  dry-run: "&e%count% stack(s) of %players% player(s) would be stripped. Nothing was changed."
+  still-enabled: "&eRoyalItems is still on, so these items are dressed again as they are used. Set enabled: false in config.yml and reload first to keep them plain."
 
 export:
   done: "&aExported %count% item(s) to &fcatalog-export/&a. Review, then move the files into items/."
@@ -37,8 +44,8 @@ inspect:
   # %state% is one of the states below
   state: "&7State:    %state%"
   states:
-    definition-missing: "&edressed, but its definition no longer exists; left as-is"
-    material-changed: "&edressed, but the definition now uses %material%; left as-is"
+    definition-missing: "&edressed, but its definition no longer exists; see removed-items in config.yml"
+    material-changed: "&edressed as %material%, which it no longer is; redressed on the next pickup, container close or craft"
     up-to-date: "&adressed, up to date"
     outdated: "&edressed with an older definition; refreshes on the next pickup, container close or craft"
     supported: "&aplain and supported; dresses as '%id%' on the next pickup, container close or craft"

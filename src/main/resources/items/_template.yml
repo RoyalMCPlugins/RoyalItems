@@ -2,9 +2,9 @@
 # Copy an entry into any items/*.yml, then /royalitems reload. Hand-tuned items go in
 # 0-overrides.yml, which sorts first and wins. /royalitems export regenerates the catalog.
 #
-# Only the key is required: it is the item_id and, upper-cased, the material (ender_pearl -> ENDER_PEARL).
+# Only the key is required (write "coal: {}" for an entry with no settings): it is the item_id and, upper-cased, the material (ender_pearl -> ENDER_PEARL).
 #   rarity   : common (drives the border, the name colour, and the footer)
-#   name     : auto = rarity-coloured title case of the key ("Ender Pearl")
+#   name     : auto = the vanilla name, translated by the client, in the rarity colour
 #   lore     : auto = config.yml auto-lore, by default "&8<category>", blank, "<rarity>"
 #              (e.g. "&8Collection Item" / "&f&lCOMMON")
 #   category : config.yml auto-lore.default-category, "Collection Item" by default

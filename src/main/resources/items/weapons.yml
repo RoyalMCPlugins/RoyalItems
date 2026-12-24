@@ -8,30 +8,48 @@ formatted-items:
   bow:
     rarity: uncommon
     category: "Bow"
+  copper_spear:
+    category: "Spear"
   copper_sword:
     category: "Sword"
   crossbow:
     rarity: uncommon
     category: "Crossbow"
+  diamond_spear:
+    rarity: rare
+    category: "Spear"
   diamond_sword:
     rarity: rare
     category: "Sword"
+  golden_spear:
+    rarity: uncommon
+    category: "Spear"
   golden_sword:
     rarity: uncommon
     category: "Sword"
+  iron_spear:
+    rarity: uncommon
+    category: "Spear"
   iron_sword:
     rarity: uncommon
     category: "Sword"
   mace:
     rarity: epic
     category: "Mace"
+  netherite_spear:
+    rarity: epic
+    category: "Spear"
   netherite_sword:
     rarity: epic
     category: "Sword"
+  stone_spear:
+    category: "Spear"
   stone_sword:
     category: "Sword"
   trident:
-    rarity: uncommon
+    rarity: rare
     category: "Trident"
+  wooden_spear:
+    category: "Spear"
   wooden_sword:
     category: "Sword"

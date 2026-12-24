@@ -40,10 +40,7 @@ public final class FormatListener implements Listener {
             return;
         }
         for (Item entity : event.getItems()) {
-            ItemStack formatted = service.formatIfSupported(entity.getItemStack());
-            if (formatted != entity.getItemStack()) {
-                entity.setItemStack(formatted);
-            }
+            dress(entity);
         }
     }
 
@@ -162,6 +159,20 @@ public final class FormatListener implements Listener {
         }
     }
 
+    // Runs for the preview and again for every item of a shift-craft, so all of them come out dressed and
+    // on one stack; CraftItemEvent fires once per click. HIGHEST: after plugins that set a custom result.
+    @EventHandler(priority = org.bukkit.event.EventPriority.HIGHEST)
+    public void onPrepareCraft(org.bukkit.event.inventory.PrepareItemCraftEvent event) {
+        ItemStack result = event.getInventory().getResult();
+        if (result == null || !service.worldEnabled(event.getView().getPlayer().getWorld())) {
+            return;
+        }
+        ItemStack formatted = service.formatIfSupported(result);
+        if (formatted != result) {
+            event.getInventory().setResult(formatted);
+        }
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onCraft(CraftItemEvent event) {
         if (service.worldEnabled(event.getWhoClicked().getWorld())) {
@@ -236,9 +247,14 @@ public final class FormatListener implements Listener {
         if (event.getRemaining() > 0) {
             return;
         }
-        Item entity = event.getItem();
-        ItemStack formatted = service.formatIfSupported(entity.getItemStack());
-        if (formatted != entity.getItemStack()) {
+        dress(event.getItem());
+    }
+
+    // getItemStack copies on every call, so compare against the copy that was dressed
+    private void dress(Item entity) {
+        ItemStack stack = entity.getItemStack();
+        ItemStack formatted = service.formatIfSupported(stack);
+        if (formatted != stack) {
             entity.setItemStack(formatted);
         }
     }

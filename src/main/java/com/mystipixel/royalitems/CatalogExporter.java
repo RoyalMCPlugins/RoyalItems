@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -20,7 +21,7 @@ final class CatalogExporter {
     private CatalogExporter() {
     }
 
-    private record Bucket(String file, String category, String rarity) {
+    record Bucket(String file, String category, String rarity) {
     }
 
     // Ids in 0-overrides.yml (the data-folder copy, else the bundled one), skipped so the export never
@@ -82,16 +83,54 @@ final class CatalogExporter {
     }
 
     private static Bucket classify(Material m) {
-        String n = m.name();
+        String vanilla = m.asItemType().getItemRarity().name().toLowerCase(Locale.ROOT);
+        return classify(m.name(), m.isEdible(), m.isBlock(), vanilla);
+    }
 
+    // never below the rarity the game itself gives the item (music discs, sherds, command blocks ...)
+    static Bucket classify(String n, boolean edible, boolean block, String vanillaRarity) {
+        Bucket bucket = bucket(n, edible, block);
+        return RANKS.indexOf(vanillaRarity) > RANKS.indexOf(bucket.rarity)
+                ? new Bucket(bucket.file, bucket.category, vanillaRarity) : bucket;
+    }
+
+    private static final List<String> RANKS = List.of("common", "uncommon", "rare", "epic", "legendary", "mythic");
+
+    private static final Set<String> FARMING = Set.of("WHEAT", "WHEAT_SEEDS", "BEETROOT_SEEDS", "MELON_SEEDS",
+            "PUMPKIN_SEEDS", "TORCHFLOWER_SEEDS", "PITCHER_POD", "SUGAR_CANE", "SUGAR", "NETHER_WART", "CACTUS",
+            "CACTUS_FLOWER", "BAMBOO", "COCOA_BEANS", "MELON", "PUMPKIN", "HAY_BLOCK", "EGG", "BROWN_EGG", "BLUE_EGG",
+            "FEATHER", "LEATHER", "RABBIT_HIDE", "RABBIT_FOOT", "BROWN_MUSHROOM", "RED_MUSHROOM", "HONEYCOMB",
+            "BONE_MEAL");
+    private static final Set<String> MINING = Set.of("COAL", "CHARCOAL", "RAW_IRON", "RAW_GOLD", "RAW_COPPER",
+            "DIAMOND", "EMERALD", "LAPIS_LAZULI", "QUARTZ", "AMETHYST_SHARD", "FLINT", "GLOWSTONE_DUST",
+            "NETHERITE_SCRAP", "CLAY_BALL");
+    private static final Set<String> COMBAT = Set.of("ROTTEN_FLESH", "BONE", "STRING", "SPIDER_EYE", "GUNPOWDER",
+            "ENDER_PEARL", "ENDER_EYE", "BLAZE_ROD", "BLAZE_POWDER", "GHAST_TEAR", "MAGMA_CREAM", "SLIME_BALL",
+            "PHANTOM_MEMBRANE", "SHULKER_SHELL", "BREEZE_ROD", "WIND_CHARGE", "ARROW", "SPECTRAL_ARROW");
+    private static final Set<String> FISHING = Set.of("INK_SAC", "GLOW_INK_SAC", "NAUTILUS_SHELL", "LILY_PAD",
+            "PRISMARINE_SHARD", "PRISMARINE_CRYSTALS");
+    private static final Set<String> UNCOMMON = Set.of("ENDER_PEARL", "ENDER_EYE", "BLAZE_ROD", "GHAST_TEAR",
+            "PHANTOM_MEMBRANE", "BREEZE_ROD", "NAUTILUS_SHELL", "RABBIT_FOOT", "GOLDEN_CARROT", "CHORUS_FRUIT",
+            "OBSIDIAN", "CRYING_OBSIDIAN", "ENCHANTING_TABLE", "ENDER_CHEST", "ANVIL", "CHIPPED_ANVIL",
+            "DAMAGED_ANVIL", "BREWING_STAND", "JUKEBOX", "LODESTONE", "RESPAWN_ANCHOR", "END_CRYSTAL",
+            "TURTLE_EGG", "IRON_BLOCK", "GOLD_BLOCK", "RAW_IRON_BLOCK", "RAW_GOLD_BLOCK", "LAPIS_BLOCK",
+            "AMETHYST_BLOCK", "SCULK_SENSOR", "CALIBRATED_SCULK_SENSOR", "SCULK_CATALYST", "SCULK_SHRIEKER");
+    private static final Set<String> RARE = Set.of("SHULKER_SHELL", "DIAMOND_BLOCK", "EMERALD_BLOCK", "SPONGE",
+            "WET_SPONGE", "DRAGON_BREATH");
+    private static final Set<String> EPIC = Set.of("NETHERITE_BLOCK", "BEDROCK", "SPAWNER", "TRIAL_SPAWNER", "VAULT",
+            "BUDDING_AMETHYST", "REINFORCED_DEEPSLATE", "END_PORTAL_FRAME", "ENDER_DRAGON_SPAWN_EGG",
+            "WITHER_SPAWN_EGG", "WARDEN_SPAWN_EGG");
+
+    private static Bucket bucket(String n, boolean edible, boolean block) {
         if (n.endsWith("_HELMET") || n.endsWith("_CHESTPLATE") || n.endsWith("_LEGGINGS") || n.endsWith("_BOOTS")
-                || n.equals("ELYTRA") || n.endsWith("_HORSE_ARMOR") || n.equals("WOLF_ARMOR")) {
+                || n.equals("ELYTRA") || n.endsWith("_ARMOR")) {
             return new Bucket("armor", armorLabel(n), gearRarity(n));
         }
-        if (n.endsWith("_SWORD") || n.equals("BOW") || n.equals("CROSSBOW") || n.equals("TRIDENT")
+        if (n.endsWith("_SWORD") || n.endsWith("_SPEAR") || n.equals("BOW") || n.equals("CROSSBOW") || n.equals("TRIDENT")
                 || n.equals("MACE")) {
-            String category = n.endsWith("_SWORD") ? "Sword" : title(n);
-            String rarity = n.endsWith("_SWORD") ? gearRarity(n) : (n.equals("MACE") ? "epic" : "uncommon");
+            boolean tiered = n.endsWith("_SWORD") || n.endsWith("_SPEAR");
+            String category = n.endsWith("_SWORD") ? "Sword" : n.endsWith("_SPEAR") ? "Spear" : title(n);
+            String rarity = tiered ? gearRarity(n) : (n.equals("MACE") ? "epic" : "uncommon");
             return new Bucket("weapons", category, rarity);
         }
         if (n.endsWith("_PICKAXE") || n.endsWith("_AXE") || n.endsWith("_SHOVEL") || n.endsWith("_HOE")
@@ -100,26 +139,60 @@ final class CatalogExporter {
             return new Bucket("tools", toolLabel(n), n.endsWith("_HOE") || n.endsWith("_PICKAXE")
                     || n.endsWith("_AXE") || n.endsWith("_SHOVEL") ? gearRarity(n) : "uncommon");
         }
-        if (m.isEdible()) {
-            return new Bucket("food", "Food", "common");
+        // before food: spider eyes and rotten flesh are edible
+        if (COMBAT.contains(n)) {
+            return new Bucket("materials", "Combat Item", rarity(n));
+        }
+        if (edible) {
+            return new Bucket("food", "Food", rarity(n));
         }
         if (isRedstone(n)) {
             return new Bucket("redstone", "Redstone", "uncommon");
         }
+        if (n.endsWith("_POTTERY_SHERD")) {
+            return new Bucket("decoration", "Pottery Sherd", rarity(n));
+        }
         if (isDecoration(n)) {
-            return new Bucket("decoration", "Decoration", "common");
+            return new Bucket("decoration", "Decoration", rarity(n));
         }
-        if (m.isBlock()) {
-            return new Bucket("building", "Block", "common");
+        if (FARMING.contains(n)) {
+            return new Bucket("materials", "Farming Item", rarity(n));
         }
-        return new Bucket("materials", "Collection Item", materialRarity(n));
+        if (FISHING.contains(n)) {
+            return new Bucket("materials", "Fishing Item", rarity(n));
+        }
+        if (MINING.contains(n) || n.endsWith("_INGOT") || n.endsWith("_NUGGET")) {
+            return new Bucket("materials", "Mining Item", rarity(n));
+        }
+        if (n.endsWith("_ORE") || n.equals("ANCIENT_DEBRIS")) {
+            return new Bucket("building", "Ore", rarity(n));
+        }
+        if (isWood(n)) {
+            return new Bucket("building", "Foraging Item", "common");
+        }
+        if (block) {
+            return new Bucket("building", "Block", rarity(n));
+        }
+        return new Bucket("materials", materialLabel(n), rarity(n));
     }
 
     private static String gearRarity(String n) {
         if (n.startsWith("NETHERITE")) return "epic";
         if (n.startsWith("DIAMOND") || n.startsWith("TURTLE")) return "rare";
         if (n.startsWith("IRON") || n.startsWith("GOLDEN") || n.startsWith("CHAINMAIL")) return "uncommon";
-        return "common"; // wooden, stone, leather, and anything unprefixed
+        return "common"; // wooden, stone, copper, leather, and anything unprefixed
+    }
+
+    private static String rarity(String n) {
+        if (EPIC.contains(n)) return "epic";
+        if (RARE.contains(n) || n.endsWith("SHULKER_BOX")) return "rare";
+        if (UNCOMMON.contains(n) || n.endsWith("_SPAWN_EGG")) return "uncommon";
+        if (n.endsWith("_ORE")) {
+            if (n.contains("DIAMOND") || n.contains("EMERALD")) return "rare";
+            return n.contains("COAL") || n.contains("COPPER") ? "common" : "uncommon";
+        }
+        return MINING.contains(n) || n.endsWith("_INGOT") || n.endsWith("_NUGGET") || n.endsWith("_TEMPLATE")
+                || n.contains("ECHO") ? materialRarity(n) : "common";
     }
 
     private static String materialRarity(String n) {
@@ -128,6 +201,24 @@ final class CatalogExporter {
         if (n.contains("IRON") || n.contains("GOLD") || n.contains("COPPER") || n.contains("AMETHYST")
                 || n.contains("LAPIS") || n.contains("QUARTZ")) return "uncommon";
         return "common";
+    }
+
+    // logs, leaves and saplings, as they come off a tree; planks and the like are blocks
+    private static boolean isWood(String n) {
+        return n.endsWith("_LOG") || n.endsWith("_WOOD") || n.endsWith("_HYPHAE") || n.endsWith("_SAPLING")
+                || n.endsWith("_LEAVES") || n.endsWith("_PROPAGULE")
+                || n.endsWith("CRIMSON_STEM") || n.endsWith("WARPED_STEM") || n.equals("BAMBOO_BLOCK")
+                || n.equals("STRIPPED_BAMBOO_BLOCK");
+    }
+
+    private static String materialLabel(String n) {
+        if (n.endsWith("_SPAWN_EGG")) return "Spawn Egg";
+        if (n.endsWith("_BOAT") || n.endsWith("_RAFT") || n.endsWith("MINECART")) return "Vehicle";
+        if (n.endsWith("_BUCKET")) return "Bucket";
+        if (n.endsWith("_DYE")) return "Dye";
+        if (n.endsWith("_SMITHING_TEMPLATE")) return "Smithing Template";
+        if (n.startsWith("MUSIC_DISC_")) return "Music Disc";
+        return "Collection Item";
     }
 
     private static String armorLabel(String n) {
@@ -162,7 +253,7 @@ final class CatalogExporter {
                 || n.equals("GLOW_ITEM_FRAME") || n.equals("FLOWER_POT")
                 || n.equals("ARMOR_STAND") || n.equals("LANTERN")
                 || n.equals("SOUL_LANTERN") || n.equals("TORCH") || n.equals("SOUL_TORCH")
-                || n.endsWith("_HANGING_SIGN") || n.endsWith("_SIGN") || n.endsWith("_POTTERY_SHERD")
+                || n.endsWith("_HANGING_SIGN") || n.endsWith("_SIGN")
                 || matches(n, "DANDELION", "POPPY", "BLUE_ORCHID", "ALLIUM", "AZURE_BLUET", "CORNFLOWER",
                 "OXEYE_DAISY", "LILY_OF_THE_VALLEY", "SUNFLOWER", "LILAC", "ROSE_BUSH", "PEONY",
                 "TORCHFLOWER", "WITHER_ROSE", "PITCHER_PLANT");
