@@ -22,6 +22,7 @@ formatted-items:
   chicken:
     category: "Food"
   chorus_fruit:
+    rarity: uncommon
     category: "Food"
   cod:
     category: "Food"
@@ -46,6 +47,7 @@ formatted-items:
   glow_berries:
     category: "Food"
   golden_carrot:
+    rarity: uncommon
     category: "Food"
   honey_bottle:
     category: "Food"
@@ -69,11 +71,7 @@ formatted-items:
     category: "Food"
   rabbit_stew:
     category: "Food"
-  rotten_flesh:
-    category: "Food"
   salmon:
-    category: "Food"
-  spider_eye:
     category: "Food"
   sweet_berries:
     category: "Food"

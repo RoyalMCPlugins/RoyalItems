@@ -35,6 +35,7 @@ public final class ItemCommand implements CommandExecutor, TabCompleter {
             case "reload" -> reload(sender);
             case "info" -> inspect(sender);   // older name for inspect
             case "formatinv" -> formatInv(sender, args);
+            case "strip" -> strip(sender, args);
             case "export" -> export(sender);
             case "inspect" -> inspect(sender);
             default -> usage(sender, label);
@@ -62,6 +63,43 @@ public final class ItemCommand implements CommandExecutor, TabCompleter {
         }
         int changed = service.formatInventory(target);
         messages.send(sender, "formatinv.done", "count", String.valueOf(changed), "player", target.getName());
+    }
+
+    private void strip(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("royalitems.strip")) {
+            messages.send(sender, "no-permission");
+            return;
+        }
+        boolean dryRun = args.length == 3 && args[2].equalsIgnoreCase("--dry-run");
+        if (args.length < 2 || args.length > 3 || (args.length == 3 && !dryRun)) {
+            messages.send(sender, "strip.usage");
+            return;
+        }
+        List<Player> targets;
+        if (args[1].equalsIgnoreCase("all")) {
+            targets = List.copyOf(Bukkit.getOnlinePlayers());
+        } else {
+            Player target = Bukkit.getPlayerExact(args[1]);
+            if (target == null) {
+                messages.send(sender, "player-not-online", "player", args[1]);
+                return;
+            }
+            targets = List.of(target);
+        }
+        int stacks = 0;
+        for (Player target : targets) {
+            stacks += service.stripInventory(target, dryRun);
+        }
+        if (dryRun) {
+            messages.send(sender, "strip.dry-run",
+                    "count", String.valueOf(stacks), "players", String.valueOf(targets.size()));
+            return;
+        }
+        messages.send(sender, "strip.done",
+                "count", String.valueOf(stacks), "players", String.valueOf(targets.size()));
+        if (service.worldEnabled(null)) {
+            messages.send(sender, "strip.still-enabled");
+        }
     }
 
     private void give(CommandSender sender, String[] args) {
@@ -163,7 +201,7 @@ public final class ItemCommand implements CommandExecutor, TabCompleter {
                 state = messages.get("inspect.states.definition-missing");
             } else if (def.material() != held.getType()) {
                 state = messages.get("inspect.states.material-changed", "material", String.valueOf(def.material()));
-            } else if (def.hash().equals(service.getTag(held, FormattedItemService.DEF_HASH))) {
+            } else if (service.isCurrent(held, def)) {
                 state = messages.get("inspect.states.up-to-date");
             } else {
                 state = messages.get("inspect.states.outdated");
@@ -269,6 +307,9 @@ public final class ItemCommand implements CommandExecutor, TabCompleter {
             if (sender.hasPermission("royalitems.formatinv")) {
                 subs.add("formatinv");
             }
+            if (sender.hasPermission("royalitems.strip")) {
+                subs.add("strip");
+            }
             return filter(subs, args[0]);
         }
         if (args[0].equalsIgnoreCase("formatinv") && args.length == 2) {
@@ -278,6 +319,17 @@ public final class ItemCommand implements CommandExecutor, TabCompleter {
                 names.add(p.getName());
             }
             return filter(names, args[1]);
+        }
+        if (args[0].equalsIgnoreCase("strip")) {
+            if (!sender.hasPermission("royalitems.strip")) return List.of();
+            if (args.length == 2) {
+                List<String> names = new ArrayList<>(List.of("all"));
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    names.add(p.getName());
+                }
+                return filter(names, args[1]);
+            }
+            return args.length == 3 ? filter(List.of("--dry-run"), args[2]) : List.of();
         }
         if (args[0].equalsIgnoreCase("give")) {
             if (!sender.hasPermission("royalitems.give")) return List.of();

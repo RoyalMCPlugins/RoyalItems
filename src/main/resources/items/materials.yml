@@ -6,60 +6,69 @@
 formatted-items:
 
   acacia_boat:
-    category: "Collection Item"
+    category: "Vehicle"
   acacia_chest_boat:
-    category: "Collection Item"
+    category: "Vehicle"
   allay_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   amethyst_shard:
     rarity: uncommon
-    category: "Collection Item"
+    category: "Mining Item"
   armadillo_scute:
     category: "Collection Item"
   armadillo_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   arrow:
-    category: "Collection Item"
+    category: "Combat Item"
   axolotl_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   bamboo_chest_raft:
-    category: "Collection Item"
+    category: "Vehicle"
   bamboo_raft:
-    category: "Collection Item"
+    category: "Vehicle"
   bat_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   bee_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   beetroot_seeds:
-    category: "Collection Item"
+    category: "Farming Item"
   birch_boat:
-    category: "Collection Item"
+    category: "Vehicle"
   birch_chest_boat:
-    category: "Collection Item"
+    category: "Vehicle"
   black_dye:
-    category: "Collection Item"
+    category: "Dye"
   black_harness:
     category: "Collection Item"
   blaze_powder:
-    category: "Collection Item"
+    category: "Combat Item"
   blaze_rod:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Combat Item"
   blaze_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   blue_dye:
-    category: "Collection Item"
+    category: "Dye"
   blue_egg:
-    category: "Collection Item"
+    category: "Farming Item"
   blue_harness:
     category: "Collection Item"
   bogged_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   bolt_armor_trim_smithing_template:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Smithing Template"
   bone:
-    category: "Collection Item"
+    category: "Combat Item"
   bone_meal:
-    category: "Collection Item"
+    category: "Farming Item"
   book:
     category: "Collection Item"
   bordure_indented_banner_pattern:
@@ -67,131 +76,149 @@ formatted-items:
   bowl:
     category: "Collection Item"
   breeze_rod:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Combat Item"
   breeze_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   brick:
     category: "Collection Item"
   brown_dye:
-    category: "Collection Item"
+    category: "Dye"
   brown_egg:
-    category: "Collection Item"
+    category: "Farming Item"
   brown_harness:
     category: "Collection Item"
   camel_husk_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   camel_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   carrot_on_a_stick:
     category: "Collection Item"
   cat_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   cave_spider_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   charcoal:
-    category: "Collection Item"
+    category: "Mining Item"
   cherry_boat:
-    category: "Collection Item"
+    category: "Vehicle"
   cherry_chest_boat:
-    category: "Collection Item"
+    category: "Vehicle"
   chest_minecart:
-    category: "Collection Item"
+    category: "Vehicle"
   chicken_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   clay_ball:
-    category: "Collection Item"
+    category: "Mining Item"
   coast_armor_trim_smithing_template:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Smithing Template"
   cocoa_beans:
-    category: "Collection Item"
+    category: "Farming Item"
   cod_bucket:
-    category: "Collection Item"
+    category: "Bucket"
   cod_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   command_block_minecart:
-    category: "Collection Item"
+    rarity: epic
+    category: "Vehicle"
   copper_golem_spawn_egg:
     rarity: uncommon
-    category: "Collection Item"
+    category: "Spawn Egg"
   copper_ingot:
     rarity: uncommon
-    category: "Collection Item"
-  copper_nautilus_armor:
-    rarity: uncommon
-    category: "Collection Item"
+    category: "Mining Item"
   copper_nugget:
     rarity: uncommon
-    category: "Collection Item"
-  copper_spear:
+    category: "Mining Item"
+  cow_spawn_egg:
+    rarity: uncommon
+    category: "Spawn Egg"
+  creaking_spawn_egg:
+    rarity: uncommon
+    category: "Spawn Egg"
+  creeper_banner_pattern:
     rarity: uncommon
     category: "Collection Item"
-  cow_spawn_egg:
-    category: "Collection Item"
-  creaking_spawn_egg:
-    category: "Collection Item"
-  creeper_banner_pattern:
-    category: "Collection Item"
   creeper_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   cyan_dye:
-    category: "Collection Item"
+    category: "Dye"
   cyan_harness:
     category: "Collection Item"
   dark_oak_boat:
-    category: "Collection Item"
+    category: "Vehicle"
   dark_oak_chest_boat:
-    category: "Collection Item"
+    category: "Vehicle"
   debug_stick:
+    rarity: epic
     category: "Collection Item"
   diamond:
     rarity: rare
-    category: "Collection Item"
-  diamond_nautilus_armor:
-    rarity: rare
-    category: "Collection Item"
-  diamond_spear:
-    rarity: rare
-    category: "Collection Item"
+    category: "Mining Item"
   disc_fragment_5:
+    rarity: uncommon
     category: "Collection Item"
   dolphin_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   donkey_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   dragon_breath:
+    rarity: rare
     category: "Collection Item"
   drowned_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   dune_armor_trim_smithing_template:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Smithing Template"
   echo_shard:
     rarity: rare
     category: "Collection Item"
   egg:
-    category: "Collection Item"
+    category: "Farming Item"
   elder_guardian_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   emerald:
     rarity: rare
-    category: "Collection Item"
+    category: "Mining Item"
   end_crystal:
+    rarity: uncommon
     category: "Collection Item"
   ender_dragon_spawn_egg:
-    category: "Collection Item"
+    rarity: epic
+    category: "Spawn Egg"
   ender_eye:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Combat Item"
   ender_pearl:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Combat Item"
   enderman_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   endermite_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   evoker_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   eye_armor_trim_smithing_template:
-    category: "Collection Item"
+    rarity: rare
+    category: "Smithing Template"
   feather:
-    category: "Collection Item"
+    category: "Farming Item"
   fermented_spider_eye:
     category: "Collection Item"
   field_masoned_banner_pattern:
@@ -199,23 +226,29 @@ formatted-items:
   fire_charge:
     category: "Collection Item"
   flint:
-    category: "Collection Item"
+    category: "Mining Item"
   flow_armor_trim_smithing_template:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Smithing Template"
   flow_banner_pattern:
+    rarity: rare
     category: "Collection Item"
   flower_banner_pattern:
     category: "Collection Item"
   fox_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   frog_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   furnace_minecart:
-    category: "Collection Item"
+    category: "Vehicle"
   ghast_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   ghast_tear:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Combat Item"
   glass_bottle:
     category: "Collection Item"
   glistering_melon_slice:
@@ -223,420 +256,529 @@ formatted-items:
   globe_banner_pattern:
     category: "Collection Item"
   glow_ink_sac:
-    category: "Collection Item"
+    category: "Fishing Item"
   glow_squid_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   glowstone_dust:
-    category: "Collection Item"
+    category: "Mining Item"
   goat_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   gold_ingot:
     rarity: uncommon
-    category: "Collection Item"
+    category: "Mining Item"
   gold_nugget:
     rarity: uncommon
-    category: "Collection Item"
-  golden_nautilus_armor:
-    rarity: uncommon
-    category: "Collection Item"
-  golden_spear:
-    rarity: uncommon
-    category: "Collection Item"
+    category: "Mining Item"
   gray_dye:
-    category: "Collection Item"
+    category: "Dye"
   gray_harness:
     category: "Collection Item"
   green_dye:
-    category: "Collection Item"
+    category: "Dye"
   green_harness:
     category: "Collection Item"
   guardian_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   gunpowder:
-    category: "Collection Item"
+    category: "Combat Item"
   guster_banner_pattern:
+    rarity: rare
     category: "Collection Item"
   happy_ghast_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   hoglin_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   honeycomb:
-    category: "Collection Item"
+    category: "Farming Item"
   hopper_minecart:
-    category: "Collection Item"
+    category: "Vehicle"
   horse_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   host_armor_trim_smithing_template:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Smithing Template"
   husk_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   ink_sac:
-    category: "Collection Item"
+    category: "Fishing Item"
   iron_golem_spawn_egg:
     rarity: uncommon
-    category: "Collection Item"
+    category: "Spawn Egg"
   iron_ingot:
     rarity: uncommon
-    category: "Collection Item"
-  iron_nautilus_armor:
-    rarity: uncommon
-    category: "Collection Item"
+    category: "Mining Item"
   iron_nugget:
     rarity: uncommon
-    category: "Collection Item"
-  iron_spear:
-    rarity: uncommon
-    category: "Collection Item"
+    category: "Mining Item"
   jungle_boat:
-    category: "Collection Item"
+    category: "Vehicle"
   jungle_chest_boat:
-    category: "Collection Item"
+    category: "Vehicle"
   knowledge_book:
+    rarity: epic
     category: "Collection Item"
   lapis_lazuli:
     rarity: uncommon
-    category: "Collection Item"
+    category: "Mining Item"
   lava_bucket:
-    category: "Collection Item"
+    category: "Bucket"
   leather:
-    category: "Collection Item"
+    category: "Farming Item"
   light_blue_dye:
-    category: "Collection Item"
+    category: "Dye"
   light_blue_harness:
     category: "Collection Item"
   light_gray_dye:
-    category: "Collection Item"
+    category: "Dye"
   light_gray_harness:
     category: "Collection Item"
   lime_dye:
-    category: "Collection Item"
+    category: "Dye"
   lime_harness:
     category: "Collection Item"
   llama_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   magenta_dye:
-    category: "Collection Item"
+    category: "Dye"
   magenta_harness:
     category: "Collection Item"
   magma_cream:
-    category: "Collection Item"
+    category: "Combat Item"
   magma_cube_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   mangrove_boat:
-    category: "Collection Item"
+    category: "Vehicle"
   mangrove_chest_boat:
-    category: "Collection Item"
+    category: "Vehicle"
   map:
     category: "Collection Item"
   melon_seeds:
-    category: "Collection Item"
+    category: "Farming Item"
   milk_bucket:
-    category: "Collection Item"
+    category: "Bucket"
   minecart:
-    category: "Collection Item"
+    category: "Vehicle"
   mojang_banner_pattern:
+    rarity: rare
     category: "Collection Item"
   mooshroom_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   mule_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   music_disc_5:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Music Disc"
   music_disc_11:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Music Disc"
   music_disc_13:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Music Disc"
   music_disc_blocks:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Music Disc"
   music_disc_bounce:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Music Disc"
   music_disc_cat:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Music Disc"
   music_disc_chirp:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Music Disc"
   music_disc_creator:
-    category: "Collection Item"
+    rarity: rare
+    category: "Music Disc"
   music_disc_creator_music_box:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Music Disc"
   music_disc_far:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Music Disc"
   music_disc_lava_chicken:
-    category: "Collection Item"
+    rarity: rare
+    category: "Music Disc"
   music_disc_mall:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Music Disc"
   music_disc_mellohi:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Music Disc"
   music_disc_otherside:
-    category: "Collection Item"
+    rarity: rare
+    category: "Music Disc"
   music_disc_pigstep:
-    category: "Collection Item"
+    rarity: rare
+    category: "Music Disc"
   music_disc_precipice:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Music Disc"
   music_disc_relic:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Music Disc"
   music_disc_stal:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Music Disc"
   music_disc_strad:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Music Disc"
   music_disc_tears:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Music Disc"
   music_disc_wait:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Music Disc"
   music_disc_ward:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Music Disc"
   nautilus_shell:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Fishing Item"
   nautilus_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   nether_brick:
-    category: "Collection Item"
-  netherite_nautilus_armor:
-    rarity: epic
     category: "Collection Item"
   netherite_scrap:
     rarity: epic
-    category: "Collection Item"
-  netherite_spear:
-    rarity: epic
-    category: "Collection Item"
+    category: "Mining Item"
   netherite_upgrade_smithing_template:
     rarity: epic
-    category: "Collection Item"
+    category: "Smithing Template"
   oak_boat:
-    category: "Collection Item"
+    category: "Vehicle"
   oak_chest_boat:
-    category: "Collection Item"
+    category: "Vehicle"
   ocelot_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   ominous_bottle:
+    rarity: uncommon
     category: "Collection Item"
   ominous_trial_key:
     category: "Collection Item"
   orange_dye:
-    category: "Collection Item"
+    category: "Dye"
   orange_harness:
     category: "Collection Item"
   pale_oak_boat:
-    category: "Collection Item"
+    category: "Vehicle"
   pale_oak_chest_boat:
-    category: "Collection Item"
+    category: "Vehicle"
   panda_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   paper:
     category: "Collection Item"
   parched_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   parrot_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   phantom_membrane:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Combat Item"
   phantom_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   pig_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   piglin_banner_pattern:
+    rarity: uncommon
     category: "Collection Item"
   piglin_brute_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   piglin_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   pillager_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   pink_dye:
-    category: "Collection Item"
+    category: "Dye"
   pink_harness:
     category: "Collection Item"
   pitcher_pod:
-    category: "Collection Item"
+    category: "Farming Item"
   polar_bear_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   popped_chorus_fruit:
     category: "Collection Item"
   powder_snow_bucket:
-    category: "Collection Item"
+    category: "Bucket"
   prismarine_crystals:
-    category: "Collection Item"
+    category: "Fishing Item"
   prismarine_shard:
-    category: "Collection Item"
+    category: "Fishing Item"
   pufferfish_bucket:
-    category: "Collection Item"
+    category: "Bucket"
   pufferfish_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   pumpkin_seeds:
-    category: "Collection Item"
+    category: "Farming Item"
   purple_dye:
-    category: "Collection Item"
+    category: "Dye"
   purple_harness:
     category: "Collection Item"
   quartz:
     rarity: uncommon
-    category: "Collection Item"
+    category: "Mining Item"
   rabbit_foot:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Farming Item"
   rabbit_hide:
-    category: "Collection Item"
+    category: "Farming Item"
   rabbit_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   raiser_armor_trim_smithing_template:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Smithing Template"
   ravager_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   raw_copper:
     rarity: uncommon
-    category: "Collection Item"
+    category: "Mining Item"
   raw_gold:
     rarity: uncommon
-    category: "Collection Item"
+    category: "Mining Item"
   raw_iron:
     rarity: uncommon
-    category: "Collection Item"
+    category: "Mining Item"
   red_dye:
-    category: "Collection Item"
+    category: "Dye"
   red_harness:
     category: "Collection Item"
   resin_brick:
     category: "Collection Item"
   rib_armor_trim_smithing_template:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Smithing Template"
+  rotten_flesh:
+    category: "Combat Item"
   saddle:
     category: "Collection Item"
   salmon_bucket:
-    category: "Collection Item"
+    category: "Bucket"
   salmon_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   sentry_armor_trim_smithing_template:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Smithing Template"
   shaper_armor_trim_smithing_template:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Smithing Template"
   sheep_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   shulker_shell:
-    category: "Collection Item"
+    rarity: rare
+    category: "Combat Item"
   shulker_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   silence_armor_trim_smithing_template:
-    category: "Collection Item"
+    rarity: epic
+    category: "Smithing Template"
   silverfish_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   skeleton_horse_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   skeleton_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   skull_banner_pattern:
+    rarity: rare
     category: "Collection Item"
   slime_ball:
-    category: "Collection Item"
+    category: "Combat Item"
   slime_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   sniffer_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   snout_armor_trim_smithing_template:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Smithing Template"
   snow_golem_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   snowball:
     category: "Collection Item"
   spectral_arrow:
-    category: "Collection Item"
+    category: "Combat Item"
+  spider_eye:
+    category: "Combat Item"
   spider_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   spire_armor_trim_smithing_template:
-    category: "Collection Item"
+    rarity: rare
+    category: "Smithing Template"
   spruce_boat:
-    category: "Collection Item"
+    category: "Vehicle"
   spruce_chest_boat:
-    category: "Collection Item"
+    category: "Vehicle"
   squid_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   stick:
     category: "Collection Item"
-  stone_spear:
-    category: "Collection Item"
   stray_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   strider_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   string:
-    category: "Collection Item"
+    category: "Combat Item"
   sugar:
-    category: "Collection Item"
+    category: "Farming Item"
   sulfur_cube_bucket:
-    category: "Collection Item"
+    category: "Bucket"
   sulfur_cube_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   tadpole_bucket:
-    category: "Collection Item"
+    category: "Bucket"
   tadpole_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   tide_armor_trim_smithing_template:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Smithing Template"
   tnt_minecart:
-    category: "Collection Item"
+    category: "Vehicle"
   torchflower_seeds:
-    category: "Collection Item"
+    category: "Farming Item"
   trader_llama_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   trial_key:
     category: "Collection Item"
   tropical_fish_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   turtle_scute:
     category: "Collection Item"
   turtle_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   vex_armor_trim_smithing_template:
-    category: "Collection Item"
+    rarity: rare
+    category: "Smithing Template"
   vex_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   villager_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   vindicator_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   wandering_trader_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   ward_armor_trim_smithing_template:
-    category: "Collection Item"
+    rarity: rare
+    category: "Smithing Template"
   warden_spawn_egg:
-    category: "Collection Item"
+    rarity: epic
+    category: "Spawn Egg"
   warped_fungus_on_a_stick:
     category: "Collection Item"
   water_bucket:
-    category: "Collection Item"
+    category: "Bucket"
   wayfinder_armor_trim_smithing_template:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Smithing Template"
   wheat_seeds:
-    category: "Collection Item"
+    category: "Farming Item"
   white_dye:
-    category: "Collection Item"
+    category: "Dye"
   white_harness:
     category: "Collection Item"
   wild_armor_trim_smithing_template:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Smithing Template"
   wind_charge:
-    category: "Collection Item"
+    category: "Combat Item"
   witch_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   wither_skeleton_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   wither_spawn_egg:
-    category: "Collection Item"
+    rarity: epic
+    category: "Spawn Egg"
   wolf_spawn_egg:
-    category: "Collection Item"
-  wooden_spear:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   yellow_dye:
-    category: "Collection Item"
+    category: "Dye"
   yellow_harness:
     category: "Collection Item"
   zoglin_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   zombie_horse_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   zombie_nautilus_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   zombie_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   zombie_villager_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
   zombified_piglin_spawn_egg:
-    category: "Collection Item"
+    rarity: uncommon
+    category: "Spawn Egg"
+  bamboo:
+    category: "Farming Item"
+  brown_mushroom:
+    category: "Farming Item"
+  cactus:
+    category: "Farming Item"
+  cactus_flower:
+    category: "Farming Item"
+  hay_block:
+    category: "Farming Item"
+  lily_pad:
+    category: "Fishing Item"
+  melon:
+    category: "Farming Item"
+  nether_wart:
+    category: "Farming Item"
+  pumpkin:
+    category: "Farming Item"
+  red_mushroom:
+    category: "Farming Item"
+  sugar_cane:
+    category: "Farming Item"
+  wheat:
+    category: "Farming Item"

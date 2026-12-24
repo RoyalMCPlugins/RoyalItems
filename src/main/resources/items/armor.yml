@@ -27,6 +27,8 @@ formatted-items:
     category: "Armor"
   copper_leggings:
     category: "Leggings"
+  copper_nautilus_armor:
+    category: "Armor"
   diamond_boots:
     rarity: rare
     category: "Boots"
@@ -42,6 +44,9 @@ formatted-items:
   diamond_leggings:
     rarity: rare
     category: "Leggings"
+  diamond_nautilus_armor:
+    rarity: rare
+    category: "Armor"
   golden_boots:
     rarity: uncommon
     category: "Boots"
@@ -57,6 +62,9 @@ formatted-items:
   golden_leggings:
     rarity: uncommon
     category: "Leggings"
+  golden_nautilus_armor:
+    rarity: uncommon
+    category: "Armor"
   iron_boots:
     rarity: uncommon
     category: "Boots"
@@ -72,6 +80,9 @@ formatted-items:
   iron_leggings:
     rarity: uncommon
     category: "Leggings"
+  iron_nautilus_armor:
+    rarity: uncommon
+    category: "Armor"
   leather_boots:
     category: "Boots"
   leather_chestplate:
@@ -97,6 +108,9 @@ formatted-items:
   netherite_leggings:
     rarity: epic
     category: "Leggings"
+  netherite_nautilus_armor:
+    rarity: epic
+    category: "Armor"
   turtle_helmet:
     rarity: rare
     category: "Helmet"

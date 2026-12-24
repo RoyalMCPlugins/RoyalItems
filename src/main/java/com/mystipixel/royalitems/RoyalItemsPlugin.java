@@ -33,6 +33,15 @@ public final class RoyalItemsPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        String problem = configProblem();
+        if (problem != null) {
+            // running on the shipped defaults would dress items in disabled worlds and rewrite the
+            // lore of everything players carry
+            getLogger().severe("RoyalItems is not starting: " + problem);
+            getLogger().severe("Fix config.yml and restart the server.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
         copyDefaultItems();
         service = new FormattedItemService(this);
         int skipped = service.reloadSkippingInvalid();
@@ -166,10 +175,9 @@ public final class RoyalItemsPlugin extends JavaPlugin {
     /** Re-read config.yml and every items/**.yml. Throws and keeps the previous catalog on a bad file. */
     public void reloadFormatting() {
         // reloadConfig would log malformed YAML and silently substitute defaults, so reject it first
-        try {
-            new org.bukkit.configuration.file.YamlConfiguration().load(new File(getDataFolder(), "config.yml"));
-        } catch (IOException | org.bukkit.configuration.InvalidConfigurationException ex) {
-            throw new IllegalArgumentException("Cannot load config.yml: " + ex.getMessage(), ex);
+        String problem = configProblem();
+        if (problem != null) {
+            throw new IllegalArgumentException(problem);
         }
         String previousConfig = getConfig().saveToString();
         reloadConfig();
@@ -186,22 +194,41 @@ public final class RoyalItemsPlugin extends JavaPlugin {
         stopRuntimeTasks();
         setupTooltipBorders();
         setupInventorySweep();
-        for (org.bukkit.entity.Player player : getServer().getOnlinePlayers()) player.updateInventory();
+        // Bring online players' dressed items up to date now, one player per tick, rather than on their
+        // next container close: until then plugins comparing against the new dressing skip them.
+        long delay = 1;
+        for (org.bukkit.entity.Player player : getServer().getOnlinePlayers()) {
+            getServer().getScheduler().runTaskLater(this, () -> {
+                if (player.isOnline() && service.refreshInventory(player) == 0) player.updateInventory();
+            }, delay++);
+        }
     }
 
-    // items/*.yml is enumerated from the jar so new category files ship without a code change
+    private String configProblem() {
+        try {
+            new org.bukkit.configuration.file.YamlConfiguration().load(new File(getDataFolder(), "config.yml"));
+            return null;
+        } catch (IOException | org.bukkit.configuration.InvalidConfigurationException ex) {
+            return "Cannot load config.yml: " + ex.getMessage();
+        }
+    }
+
+    // items/*.yml is enumerated from the jar so new category files ship without a code change. Only for a
+    // new install: a file an admin deleted or renamed must not come back and claim its items again.
     private void copyDefaultItems() {
         for (String top : new String[]{"rarities.yml", "rules.yml"}) {
             if (!new File(getDataFolder(), top).exists()) {
                 saveResource(top, false);
             }
         }
+        if (new File(getDataFolder(), "items").isDirectory()) {
+            return;
+        }
         try (JarFile jar = new JarFile(getFile())) {
             Enumeration<JarEntry> entries = jar.entries();
             while (entries.hasMoreElements()) {
                 String name = entries.nextElement().getName();
-                if (name.startsWith("items/") && name.endsWith(".yml")
-                        && !new File(getDataFolder(), name).exists()) {
+                if (name.startsWith("items/") && name.endsWith(".yml")) {
                     saveResource(name, false);
                 }
             }

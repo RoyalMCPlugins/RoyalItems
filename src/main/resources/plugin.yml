@@ -10,7 +10,7 @@ softdepend: [packetevents]
 commands:
   royalitems:
     description: Give, reload, inspect, and export formatted items.
-    usage: /royalitems <give|reload|inspect|formatinv|export>
+    usage: /royalitems <give|reload|inspect|formatinv|strip|export>
     aliases: [ritems, rit]
 permissions:
   royalitems.admin:
@@ -20,6 +20,7 @@ permissions:
       royalitems.give: true
       royalitems.reload: true
       royalitems.formatinv: true
+      royalitems.strip: true
   royalitems.give:
     description: Give formatted items.
     default: op
@@ -28,4 +29,7 @@ permissions:
     default: op
   royalitems.formatinv:
     description: Dress the items already in a player's inventory.
+    default: op
+  royalitems.strip:
+    description: Take the RoyalItems name, lore and tags off players' items.
     default: op

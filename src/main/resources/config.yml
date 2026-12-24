@@ -25,6 +25,17 @@ auto-lore:
     - ""
     - "%rarity%"
 
+# Dress vanilla items that already carry enchantments when a player gets them (End city loot, fishing,
+# villager gear, mob drops). Off, only items that were plain when they appeared are dressed. Items with a
+# name, lore, model or another plugin's data are never touched either way.
+dress-enchanted: false
+
+# What happens to items already dressed whose entry you removed and that no rule covers.
+#   keep  : they keep their name and lore
+#   strip : they turn back into plain items as they are used
+# To take the dress off everything, set enabled: false and use /royalitems strip.
+removed-items: keep
+
 # Seconds between inventory sweeps; 0 = off. Dressing is already event-driven (drops, crafts,
 # pickups, closing a container), so only set this to catch items injected with no event, such as
 # /give or another plugin's API.

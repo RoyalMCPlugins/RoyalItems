@@ -91,6 +91,9 @@ formatted-items:
   shears:
     rarity: uncommon
     category: "Shears"
+  shield:
+    rarity: uncommon
+    category: "Shield"
   spyglass:
     rarity: uncommon
     category: "Spyglass"

@@ -9,7 +9,11 @@ import com.github.retrooper.packetevents.protocol.component.builtin.item.ItemLor
 import com.github.retrooper.packetevents.protocol.component.builtin.item.ItemTooltipStyle;
 import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.recipe.data.MerchantOffer;
 import com.github.retrooper.packetevents.resources.ResourceLocation;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerMerchantOffers;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetCursorItem;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPlayerInventory;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetSlot;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWindowItems;
 import net.kyori.adventure.text.Component;
@@ -94,6 +98,34 @@ public final class TooltipBorderListener extends PacketListenerAbstract {
             }
             if (changed) {
                 packet.setItems(items);
+                event.markForReEncode(true);
+            }
+        } else if (event.getPacketType() == PacketType.Play.Server.SET_CURSOR_ITEM) {
+            WrapperPlayServerSetCursorItem packet = new WrapperPlayServerSetCursorItem(event);
+            ItemStack item = packet.getStack();
+            if (apply(item)) {
+                packet.setStack(item);
+                event.markForReEncode(true);
+            }
+        } else if (event.getPacketType() == PacketType.Play.Server.SET_PLAYER_INVENTORY) {
+            WrapperPlayServerSetPlayerInventory packet = new WrapperPlayServerSetPlayerInventory(event);
+            ItemStack item = packet.getStack();
+            if (apply(item)) {
+                packet.setStack(item);
+                event.markForReEncode(true);
+            }
+        } else if (event.getPacketType() == PacketType.Play.Server.MERCHANT_OFFERS) {
+            // only what the trade gives: the costs are matching rules, not items
+            WrapperPlayServerMerchantOffers packet = new WrapperPlayServerMerchantOffers(event);
+            boolean changed = false;
+            for (MerchantOffer offer : packet.getMerchantOffers()) {
+                ItemStack output = offer.getOutputItem();
+                if (apply(output)) {
+                    offer.setOutputItem(output);
+                    changed = true;
+                }
+            }
+            if (changed) {
                 event.markForReEncode(true);
             }
         }
