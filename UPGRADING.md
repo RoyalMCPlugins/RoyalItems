@@ -19,6 +19,24 @@ containers placed earlier) are recognised and dressed again.
 Plugins that match RoyalItems' stacks against a fresh dressing (RoyalBazaar, RoyalSacks, EconGuard)
 keep working: players' dressed items are brought up to date on join and after a reload.
 
+## Other changes in this release
+
+- **Translated names.** Items without a `name:` show the game's own name in the player's language.
+  Entries with a `name:` and rarities with a gradient colour stay as written.
+- **Crafting.** The preview is dressed, so shift-crafted items stack with the ones you already have.
+- **Better default catalog.** Categories such as Mining Item, Farming Item, Combat Item, Spear and Vehicle,
+  and rarities that follow the game's own. Your existing `items/` files are not changed. To take it, run
+  `/royalitems export`, review `catalog-export/` and move the files into `items/`. Changed rarities or
+  categories reach dressed items by themselves.
+- **Deleted item files stay deleted.** Default files are only written when there is no `items/` folder.
+- **A config.yml with a YAML error now stops the plugin at startup** instead of running on defaults and
+  redressing everything. The console names the problem.
+- **New options**, both off unless you add them to `config.yml`: `dress-enchanted: true` also dresses loot
+  that appears already enchanted, `removed-items: strip` turns items back to plain when their entry is gone.
+- **`/royalitems strip <player|all> [--dry-run]`** (permission `royalitems.strip`) takes the dress off. Set
+  `enabled: false` first, or items are dressed again as they are used.
+- **Coal** in the default overrides no longer carries minion lore. It keeps its `fuel_id`.
+
 # RoyalItems 2026.37.0
 
 This update fixes missing-texture hover backgrounds without requiring a resource pack. Existing

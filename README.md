@@ -31,7 +31,7 @@ PDC instead.
 
 ## Features
 
-- **A full generated catalog** — every dressable vanilla item ships pre-classified into nine by-type
+- **A full generated catalog** — every dressable vanilla item ships pre-classified into eight by-type
   files, regenerable any time with `/royalitems export`. Hand-tuned items live in `0-overrides.yml`,
   which always wins.
 - **Schema-v2 entries** — the entry key alone is enough: `rarity` + `category` drive the auto-generated
@@ -40,8 +40,10 @@ PDC instead.
   the server (eco gear, vanilla drops, bazaar purchases), applied on the outgoing packet from the
   item's own rarity line. Needs [PacketEvents](https://modrinth.com/plugin/packetevents); degrades
   gracefully to RoyalItems-dressed items without it.
+- **Names in the player's language** — an entry without a `name:` uses the game's own translated name
+  inside the rarity colour (an entry whose rarity colour is a gradient shows the English name).
 - **Event-driven dressing** — items format the instant they are created or acquired: mined, mob drops,
-  harvest, craft, smith, chest loot, furnace output, pickup, and whenever a container closes (which is
+  harvest, craft (the crafting preview included), smith, chest loot, furnace output, pickup, and whenever a container closes (which is
   when bought/traded items land). No polling; an optional sweep exists only as a backstop.
 - **Self-healing lore** — dressing stamps a definition hash into the item; when you edit a definition,
   existing items refresh through the same events, keeping enchants, damage and player-edited names/lore intact.
@@ -78,8 +80,7 @@ plugins/RoyalItems/
     ├── materials.yml
     ├── redstone.yml
     ├── tools.yml
-    ├── weapons.yml
-    └── misc.yml
+    └── weapons.yml
 ```
 
 ### `config.yml` highlights
@@ -89,6 +90,8 @@ enabled: true              # master switch
 disabled-worlds: []        # worlds RoyalItems ignores (by name, case-insensitive)
 format-on-join: true       # dress a player's whole inventory when they join
 format-sweep-seconds: 0    # optional periodic backstop; 0 (off) is right for almost everyone
+dress-enchanted: false     # true also dresses loot that appears already enchanted
+removed-items: keep        # strip turns items back to plain once their entry is gone
 
 tooltip-borders:           # the universal packet-level borders — see the file's comments
   enabled: false
@@ -122,7 +125,7 @@ formatted-items:
 
 With no `lore:` the footer auto-fills from `auto-lore` in `config.yml`: by default `&8<category>`, a blank
 line, and the rarity display, with `Collection Item` as the category when an entry has none. With no
-`name:` the name auto-fills to the rarity-coloured title case of the key. `tags:` adds any further
+`name:` the item keeps its vanilla name, translated by each player's client, in the rarity colour. `tags:` adds any further
 identity values, `material:` overrides the material, `tooltip-style:` overrides the border.
 
 ### Regenerating the catalog
@@ -130,6 +133,9 @@ identity values, `material:` overrides the material, `tooltip-style:` overrides 
 `/royalitems export` writes a fresh, complete classification of every dressable vanilla item to
 `catalog-export/` — review the files, then move them into `items/`. Ids owned by `0-overrides.yml` are
 skipped so the export never fights your hand-tuned entries.
+
+The default files are only written when the `items/` folder does not exist, so a file you delete stays
+deleted.
 
 ---
 
@@ -140,13 +146,16 @@ Every supported plain item dresses the moment it is created or acquired: **mined
 **picked up off the ground**, **when any container closes** (a bazaar, a trade, a chest — the moment
 bought or withdrawn items land), and **on join** when `format-on-join` is on.
 
+The name is stored as the item's own name (`item_name`), not as a custom name, so vanilla never treats a
+dressed item as renamed.
+
 An item that is already dressed is never re-formatted — but if the definition it was dressed with has
 changed since, the same events **refresh** it in place: plugin-owned name, lore, tags and border update;
 player-edited names/lore, enchants, damage and container contents survive. Removed identity tags are
 removed from old stacks too. Config edits therefore reach old items through
 normal play, with no sweep and no command.
 
-Items are never clobbered: anything with a custom name, lore, enchants, another plugin's persistent
+Items are never clobbered: anything with a custom name, lore, enchants (unless `dress-enchanted` is on), another plugin's persistent
 data, a custom item name/model, or state-as-identity meta (potions, books, heads, banners …) is left as it is.
 First-time dressing copies the original stack, preserving shulker contents, tool damage, compass
 targets, charged projectiles and other metadata.
@@ -158,7 +167,13 @@ Their existing names, lore and borders are preserved during migration, while ide
 reconciled. Subsequent definition changes update fields that match the adopted baseline. Older
 presentation that differs from that baseline remains untouched; no player rename is guessed away.
 The migration adds metadata, so old and newly generated stacks may need a formatting pass before
-they can stack. Existing decoration is not stripped when automatic formatting is disabled.
+they can stack. Existing decoration is not stripped when automatic formatting is disabled; see below.
+
+### Taking the dress off
+
+Set `enabled: false`, reload, then run `/royalitems strip all` (add `--dry-run` to only count). It turns the
+dressed items in the inventory and ender chest of online players back into plain vanilla items; names and
+lore a player or another plugin added stay. Items in chests, and players who are offline, are not reached.
 
 ---
 
@@ -168,10 +183,10 @@ they can stack. Existing decoration is not stripped when automatic formatting is
 |---|---|---|
 | `/royalitems give <player> <id> [amount]` | `royalitems.give` | Give a formatted item |
 | `/royalitems reload` | `royalitems.reload` | Reload all config |
-| `/royalitems info` | `royalitems.admin` | Summary of what's loaded |
-| `/royalitems inspect` | `royalitems.admin` | Everything about the held item: identity, dress state, and the border verdict with its reasoning |
+| `/royalitems inspect` (or `info`) | `royalitems.admin` | Everything about the held item: identity, dress state, and the border verdict with its reasoning |
 | `/royalitems export` | `royalitems.admin` | Regenerate the vanilla catalog into `catalog-export/` |
 | `/royalitems formatinv <player>` | `royalitems.formatinv` | Dress items a player already owns |
+| `/royalitems strip <player\|all> [--dry-run]` | `royalitems.strip` | Turn dressed items back into plain ones |
 
 Aliases: `/ritems`, `/rit`. `royalitems.admin` (default: op) grants the rest.
 
@@ -205,14 +220,21 @@ if (rsp != null) {
     boolean formatted = items.isFormattedItem(stack);
     String id   = items.getItemId(stack);   // "coal", or null
     String fuel = items.getFuelId(stack);   // "coal", or null
+    String rarity = items.getRarity(stack); // "common", or null
+    boolean plain = items.isPlain(stack);   // vanilla apart from our dressing
+    ItemStack bare = items.strip(stack);    // a copy without our dressing
     ItemStack dressed = items.format("coal", 16);
     ItemStack maybe   = items.formatIfSupported(vanillaStack);
     ItemStack inWorld = items.formatIfSupported(vanillaStack, player.getWorld());
 }
 ```
 
+A plugin that must tell "just a coal" from a custom item should ask `isPlain(stack)`: it is true for an
+undressed vanilla item and for one dressed by any version of its definition, also while RoyalItems is
+disabled in the config.
+
 **Soft dependency (no compile-time link):** read the PDC directly, or look up the service by class name
-via reflection — the identity keys are `NamespacedKey(royalitems, "item_id")`, `…"fuel_id"`, etc. Add
+via reflection — the identity keys are `NamespacedKey(royalitems, "item_id")`, `…"rarity"`, `…"fuel_id"`, etc. Add
 `RoyalItems` to your `softdepend` so it loads first.
 
 Automatic formatting respects `enabled`. Pass the world to the overload above to also respect
