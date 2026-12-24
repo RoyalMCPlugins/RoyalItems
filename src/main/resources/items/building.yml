@@ -12,13 +12,13 @@ formatted-items:
   acacia_fence_gate:
     category: "Block"
   acacia_leaves:
-    category: "Block"
+    category: "Foraging Item"
   acacia_log:
-    category: "Block"
+    category: "Foraging Item"
   acacia_planks:
     category: "Block"
   acacia_sapling:
-    category: "Block"
+    category: "Foraging Item"
   acacia_shelf:
     category: "Block"
   acacia_slab:
@@ -28,8 +28,9 @@ formatted-items:
   acacia_trapdoor:
     category: "Block"
   acacia_wood:
-    category: "Block"
+    category: "Foraging Item"
   amethyst_block:
+    rarity: uncommon
     category: "Block"
   amethyst_cluster:
     category: "Block"
@@ -42,15 +43,14 @@ formatted-items:
   andesite_wall:
     category: "Block"
   anvil:
+    rarity: uncommon
     category: "Block"
   azalea:
     category: "Block"
   azalea_leaves:
-    category: "Block"
-  bamboo:
-    category: "Block"
+    category: "Foraging Item"
   bamboo_block:
-    category: "Block"
+    category: "Foraging Item"
   bamboo_door:
     category: "Block"
   bamboo_fence:
@@ -76,10 +76,12 @@ formatted-items:
   barrel:
     category: "Block"
   barrier:
+    rarity: epic
     category: "Block"
   basalt:
     category: "Block"
   bedrock:
+    rarity: epic
     category: "Block"
   bee_nest:
     category: "Block"
@@ -94,13 +96,13 @@ formatted-items:
   birch_fence_gate:
     category: "Block"
   birch_leaves:
-    category: "Block"
+    category: "Foraging Item"
   birch_log:
-    category: "Block"
+    category: "Foraging Item"
   birch_planks:
     category: "Block"
   birch_sapling:
-    category: "Block"
+    category: "Foraging Item"
   birch_shelf:
     category: "Block"
   birch_slab:
@@ -110,7 +112,7 @@ formatted-items:
   birch_trapdoor:
     category: "Block"
   birch_wood:
-    category: "Block"
+    category: "Foraging Item"
   black_concrete:
     category: "Block"
   black_concrete_powder:
@@ -118,6 +120,7 @@ formatted-items:
   black_glazed_terracotta:
     category: "Block"
   black_shulker_box:
+    rarity: rare
     category: "Block"
   black_stained_glass:
     category: "Block"
@@ -146,6 +149,7 @@ formatted-items:
   blue_ice:
     category: "Block"
   blue_shulker_box:
+    rarity: rare
     category: "Block"
   blue_stained_glass:
     category: "Block"
@@ -166,6 +170,7 @@ formatted-items:
   brain_coral_fan:
     category: "Block"
   brewing_stand:
+    rarity: uncommon
     category: "Block"
   brick_slab:
     category: "Block"
@@ -181,11 +186,10 @@ formatted-items:
     category: "Block"
   brown_glazed_terracotta:
     category: "Block"
-  brown_mushroom:
-    category: "Block"
   brown_mushroom_block:
     category: "Block"
   brown_shulker_box:
+    rarity: rare
     category: "Block"
   brown_stained_glass:
     category: "Block"
@@ -202,18 +206,16 @@ formatted-items:
   bubble_coral_fan:
     category: "Block"
   budding_amethyst:
+    rarity: epic
     category: "Block"
   bush:
-    category: "Block"
-  cactus:
-    category: "Block"
-  cactus_flower:
     category: "Block"
   cake:
     category: "Block"
   calcite:
     category: "Block"
   calibrated_sculk_sensor:
+    rarity: uncommon
     category: "Block"
   campfire:
     category: "Block"
@@ -224,6 +226,7 @@ formatted-items:
   cauldron:
     category: "Block"
   chain_command_block:
+    rarity: epic
     category: "Block"
   cherry_door:
     category: "Block"
@@ -232,13 +235,13 @@ formatted-items:
   cherry_fence_gate:
     category: "Block"
   cherry_leaves:
-    category: "Block"
+    category: "Foraging Item"
   cherry_log:
-    category: "Block"
+    category: "Foraging Item"
   cherry_planks:
     category: "Block"
   cherry_sapling:
-    category: "Block"
+    category: "Foraging Item"
   cherry_shelf:
     category: "Block"
   cherry_slab:
@@ -248,10 +251,11 @@ formatted-items:
   cherry_trapdoor:
     category: "Block"
   cherry_wood:
-    category: "Block"
+    category: "Foraging Item"
   chest:
     category: "Block"
   chipped_anvil:
+    rarity: uncommon
     category: "Block"
   chiseled_bookshelf:
     category: "Block"
@@ -308,7 +312,7 @@ formatted-items:
   coal_block:
     category: "Block"
   coal_ore:
-    category: "Block"
+    category: "Ore"
   coarse_dirt:
     category: "Block"
   cobbled_deepslate:
@@ -330,6 +334,7 @@ formatted-items:
   cobweb:
     category: "Block"
   command_block:
+    rarity: epic
     category: "Block"
   composter:
     category: "Block"
@@ -352,7 +357,7 @@ formatted-items:
   copper_lantern:
     category: "Block"
   copper_ore:
-    category: "Block"
+    category: "Ore"
   copper_torch:
     category: "Block"
   copper_trapdoor:
@@ -382,7 +387,7 @@ formatted-items:
   crimson_fungus:
     category: "Block"
   crimson_hyphae:
-    category: "Block"
+    category: "Foraging Item"
   crimson_nylium:
     category: "Block"
   crimson_planks:
@@ -396,10 +401,11 @@ formatted-items:
   crimson_stairs:
     category: "Block"
   crimson_stem:
-    category: "Block"
+    category: "Foraging Item"
   crimson_trapdoor:
     category: "Block"
   crying_obsidian:
+    rarity: uncommon
     category: "Block"
   cut_copper:
     category: "Block"
@@ -422,6 +428,7 @@ formatted-items:
   cyan_glazed_terracotta:
     category: "Block"
   cyan_shulker_box:
+    rarity: rare
     category: "Block"
   cyan_stained_glass:
     category: "Block"
@@ -432,6 +439,7 @@ formatted-items:
   cyan_wool:
     category: "Block"
   damaged_anvil:
+    rarity: uncommon
     category: "Block"
   dark_oak_door:
     category: "Block"
@@ -440,13 +448,13 @@ formatted-items:
   dark_oak_fence_gate:
     category: "Block"
   dark_oak_leaves:
-    category: "Block"
+    category: "Foraging Item"
   dark_oak_log:
-    category: "Block"
+    category: "Foraging Item"
   dark_oak_planks:
     category: "Block"
   dark_oak_sapling:
-    category: "Block"
+    category: "Foraging Item"
   dark_oak_shelf:
     category: "Block"
   dark_oak_slab:
@@ -456,7 +464,7 @@ formatted-items:
   dark_oak_trapdoor:
     category: "Block"
   dark_oak_wood:
-    category: "Block"
+    category: "Foraging Item"
   dark_prismarine:
     category: "Block"
   dark_prismarine_slab:
@@ -508,21 +516,27 @@ formatted-items:
   deepslate_bricks:
     category: "Block"
   deepslate_coal_ore:
-    category: "Block"
+    category: "Ore"
   deepslate_copper_ore:
-    category: "Block"
+    category: "Ore"
   deepslate_diamond_ore:
-    category: "Block"
+    rarity: rare
+    category: "Ore"
   deepslate_emerald_ore:
-    category: "Block"
+    rarity: rare
+    category: "Ore"
   deepslate_gold_ore:
-    category: "Block"
+    rarity: uncommon
+    category: "Ore"
   deepslate_iron_ore:
-    category: "Block"
+    rarity: uncommon
+    category: "Ore"
   deepslate_lapis_ore:
-    category: "Block"
+    rarity: uncommon
+    category: "Ore"
   deepslate_redstone_ore:
-    category: "Block"
+    rarity: uncommon
+    category: "Ore"
   deepslate_tile_slab:
     category: "Block"
   deepslate_tile_stairs:
@@ -532,9 +546,11 @@ formatted-items:
   deepslate_tiles:
     category: "Block"
   diamond_block:
+    rarity: rare
     category: "Block"
   diamond_ore:
-    category: "Block"
+    rarity: rare
+    category: "Ore"
   diorite:
     category: "Block"
   diorite_slab:
@@ -554,12 +570,16 @@ formatted-items:
   dripstone_block:
     category: "Block"
   emerald_block:
+    rarity: rare
     category: "Block"
   emerald_ore:
-    category: "Block"
+    rarity: rare
+    category: "Ore"
   enchanting_table:
+    rarity: uncommon
     category: "Block"
   end_portal_frame:
+    rarity: epic
     category: "Block"
   end_rod:
     category: "Block"
@@ -574,6 +594,7 @@ formatted-items:
   end_stone_bricks:
     category: "Block"
   ender_chest:
+    rarity: uncommon
     category: "Block"
   exposed_chiseled_copper:
     category: "Block"
@@ -622,7 +643,7 @@ formatted-items:
   flowering_azalea:
     category: "Block"
   flowering_azalea_leaves:
-    category: "Block"
+    category: "Foraging Item"
   frogspawn:
     category: "Block"
   furnace:
@@ -638,9 +659,11 @@ formatted-items:
   glowstone:
     category: "Block"
   gold_block:
+    rarity: uncommon
     category: "Block"
   gold_ore:
-    category: "Block"
+    rarity: uncommon
+    category: "Ore"
   golden_dandelion:
     category: "Block"
   granite:
@@ -662,6 +685,7 @@ formatted-items:
   gray_glazed_terracotta:
     category: "Block"
   gray_shulker_box:
+    rarity: rare
     category: "Block"
   gray_stained_glass:
     category: "Block"
@@ -678,6 +702,7 @@ formatted-items:
   green_glazed_terracotta:
     category: "Block"
   green_shulker_box:
+    rarity: rare
     category: "Block"
   green_stained_glass:
     category: "Block"
@@ -691,9 +716,8 @@ formatted-items:
     category: "Block"
   hanging_roots:
     category: "Block"
-  hay_block:
-    category: "Block"
   heavy_core:
+    rarity: epic
     category: "Block"
   honey_block:
     category: "Block"
@@ -724,20 +748,24 @@ formatted-items:
   iron_bars:
     category: "Block"
   iron_block:
+    rarity: uncommon
     category: "Block"
   iron_chain:
     category: "Block"
   iron_door:
     category: "Block"
   iron_ore:
-    category: "Block"
+    rarity: uncommon
+    category: "Ore"
   iron_trapdoor:
     category: "Block"
   jack_o_lantern:
     category: "Block"
   jigsaw:
+    rarity: epic
     category: "Block"
   jukebox:
+    rarity: uncommon
     category: "Block"
   jungle_door:
     category: "Block"
@@ -746,13 +774,13 @@ formatted-items:
   jungle_fence_gate:
     category: "Block"
   jungle_leaves:
-    category: "Block"
+    category: "Foraging Item"
   jungle_log:
-    category: "Block"
+    category: "Foraging Item"
   jungle_planks:
     category: "Block"
   jungle_sapling:
-    category: "Block"
+    category: "Foraging Item"
   jungle_shelf:
     category: "Block"
   jungle_slab:
@@ -762,15 +790,17 @@ formatted-items:
   jungle_trapdoor:
     category: "Block"
   jungle_wood:
-    category: "Block"
+    category: "Foraging Item"
   kelp:
     category: "Block"
   ladder:
     category: "Block"
   lapis_block:
+    rarity: uncommon
     category: "Block"
   lapis_ore:
-    category: "Block"
+    rarity: uncommon
+    category: "Ore"
   large_amethyst_bud:
     category: "Block"
   large_fern:
@@ -780,6 +810,7 @@ formatted-items:
   lectern:
     category: "Block"
   light:
+    rarity: epic
     category: "Block"
   light_blue_concrete:
     category: "Block"
@@ -788,6 +819,7 @@ formatted-items:
   light_blue_glazed_terracotta:
     category: "Block"
   light_blue_shulker_box:
+    rarity: rare
     category: "Block"
   light_blue_stained_glass:
     category: "Block"
@@ -804,6 +836,7 @@ formatted-items:
   light_gray_glazed_terracotta:
     category: "Block"
   light_gray_shulker_box:
+    rarity: rare
     category: "Block"
   light_gray_stained_glass:
     category: "Block"
@@ -815,8 +848,6 @@ formatted-items:
     category: "Block"
   lightning_rod:
     category: "Block"
-  lily_pad:
-    category: "Block"
   lime_concrete:
     category: "Block"
   lime_concrete_powder:
@@ -824,6 +855,7 @@ formatted-items:
   lime_glazed_terracotta:
     category: "Block"
   lime_shulker_box:
+    rarity: rare
     category: "Block"
   lime_stained_glass:
     category: "Block"
@@ -834,6 +866,7 @@ formatted-items:
   lime_wool:
     category: "Block"
   lodestone:
+    rarity: uncommon
     category: "Block"
   loom:
     category: "Block"
@@ -844,6 +877,7 @@ formatted-items:
   magenta_glazed_terracotta:
     category: "Block"
   magenta_shulker_box:
+    rarity: rare
     category: "Block"
   magenta_stained_glass:
     category: "Block"
@@ -862,13 +896,13 @@ formatted-items:
   mangrove_fence_gate:
     category: "Block"
   mangrove_leaves:
-    category: "Block"
+    category: "Foraging Item"
   mangrove_log:
-    category: "Block"
+    category: "Foraging Item"
   mangrove_planks:
     category: "Block"
   mangrove_propagule:
-    category: "Block"
+    category: "Foraging Item"
   mangrove_roots:
     category: "Block"
   mangrove_shelf:
@@ -880,10 +914,8 @@ formatted-items:
   mangrove_trapdoor:
     category: "Block"
   mangrove_wood:
-    category: "Block"
+    category: "Foraging Item"
   medium_amethyst_bud:
-    category: "Block"
-  melon:
     category: "Block"
   moss_block:
     category: "Block"
@@ -930,16 +962,17 @@ formatted-items:
   nether_bricks:
     category: "Block"
   nether_gold_ore:
-    category: "Block"
+    rarity: uncommon
+    category: "Ore"
   nether_quartz_ore:
-    category: "Block"
+    rarity: uncommon
+    category: "Ore"
   nether_sprouts:
-    category: "Block"
-  nether_wart:
     category: "Block"
   nether_wart_block:
     category: "Block"
   netherite_block:
+    rarity: epic
     category: "Block"
   netherrack:
     category: "Block"
@@ -950,13 +983,13 @@ formatted-items:
   oak_fence_gate:
     category: "Block"
   oak_leaves:
-    category: "Block"
+    category: "Foraging Item"
   oak_log:
-    category: "Block"
+    category: "Foraging Item"
   oak_planks:
     category: "Block"
   oak_sapling:
-    category: "Block"
+    category: "Foraging Item"
   oak_shelf:
     category: "Block"
   oak_slab:
@@ -966,8 +999,9 @@ formatted-items:
   oak_trapdoor:
     category: "Block"
   oak_wood:
-    category: "Block"
+    category: "Foraging Item"
   obsidian:
+    rarity: uncommon
     category: "Block"
   ochre_froglight:
     category: "Block"
@@ -980,6 +1014,7 @@ formatted-items:
   orange_glazed_terracotta:
     category: "Block"
   orange_shulker_box:
+    rarity: rare
     category: "Block"
   orange_stained_glass:
     category: "Block"
@@ -1036,13 +1071,13 @@ formatted-items:
   pale_oak_fence_gate:
     category: "Block"
   pale_oak_leaves:
-    category: "Block"
+    category: "Foraging Item"
   pale_oak_log:
-    category: "Block"
+    category: "Foraging Item"
   pale_oak_planks:
     category: "Block"
   pale_oak_sapling:
-    category: "Block"
+    category: "Foraging Item"
   pale_oak_shelf:
     category: "Block"
   pale_oak_slab:
@@ -1052,7 +1087,7 @@ formatted-items:
   pale_oak_trapdoor:
     category: "Block"
   pale_oak_wood:
-    category: "Block"
+    category: "Foraging Item"
   pearlescent_froglight:
     category: "Block"
   petrified_oak_slab:
@@ -1066,6 +1101,7 @@ formatted-items:
   pink_petals:
     category: "Block"
   pink_shulker_box:
+    rarity: rare
     category: "Block"
   pink_stained_glass:
     category: "Block"
@@ -1165,8 +1201,6 @@ formatted-items:
     category: "Block"
   prismarine_wall:
     category: "Block"
-  pumpkin:
-    category: "Block"
   purple_concrete:
     category: "Block"
   purple_concrete_powder:
@@ -1174,6 +1208,7 @@ formatted-items:
   purple_glazed_terracotta:
     category: "Block"
   purple_shulker_box:
+    rarity: rare
     category: "Block"
   purple_stained_glass:
     category: "Block"
@@ -1204,16 +1239,16 @@ formatted-items:
   raw_copper_block:
     category: "Block"
   raw_gold_block:
+    rarity: uncommon
     category: "Block"
   raw_iron_block:
+    rarity: uncommon
     category: "Block"
   red_concrete:
     category: "Block"
   red_concrete_powder:
     category: "Block"
   red_glazed_terracotta:
-    category: "Block"
-  red_mushroom:
     category: "Block"
   red_mushroom_block:
     category: "Block"
@@ -1236,6 +1271,7 @@ formatted-items:
   red_sandstone_wall:
     category: "Block"
   red_shulker_box:
+    rarity: rare
     category: "Block"
   red_stained_glass:
     category: "Block"
@@ -1248,10 +1284,13 @@ formatted-items:
   red_wool:
     category: "Block"
   redstone_ore:
-    category: "Block"
+    rarity: uncommon
+    category: "Ore"
   reinforced_deepslate:
+    rarity: epic
     category: "Block"
   repeating_command_block:
+    rarity: epic
     category: "Block"
   resin_block:
     category: "Block"
@@ -1266,6 +1305,7 @@ formatted-items:
   resin_clump:
     category: "Block"
   respawn_anchor:
+    rarity: uncommon
     category: "Block"
   rooted_dirt:
     category: "Block"
@@ -1284,10 +1324,13 @@ formatted-items:
   sculk:
     category: "Block"
   sculk_catalyst:
+    rarity: uncommon
     category: "Block"
   sculk_sensor:
+    rarity: uncommon
     category: "Block"
   sculk_shrieker:
+    rarity: uncommon
     category: "Block"
   sculk_vein:
     category: "Block"
@@ -1304,6 +1347,7 @@ formatted-items:
   shroomlight:
     category: "Block"
   shulker_box:
+    rarity: rare
     category: "Block"
   slime_block:
     category: "Block"
@@ -1340,6 +1384,7 @@ formatted-items:
   smooth_stone_slab:
     category: "Block"
   sniffer_egg:
+    rarity: uncommon
     category: "Block"
   snow:
     category: "Block"
@@ -1352,8 +1397,10 @@ formatted-items:
   soul_soil:
     category: "Block"
   spawner:
+    rarity: epic
     category: "Block"
   sponge:
+    rarity: rare
     category: "Block"
   spore_blossom:
     category: "Block"
@@ -1364,13 +1411,13 @@ formatted-items:
   spruce_fence_gate:
     category: "Block"
   spruce_leaves:
-    category: "Block"
+    category: "Foraging Item"
   spruce_log:
-    category: "Block"
+    category: "Foraging Item"
   spruce_planks:
     category: "Block"
   spruce_sapling:
-    category: "Block"
+    category: "Foraging Item"
   spruce_shelf:
     category: "Block"
   spruce_slab:
@@ -1380,7 +1427,7 @@ formatted-items:
   spruce_trapdoor:
     category: "Block"
   spruce_wood:
-    category: "Block"
+    category: "Foraging Item"
   stone:
     category: "Block"
   stone_brick_slab:
@@ -1398,56 +1445,56 @@ formatted-items:
   stonecutter:
     category: "Block"
   stripped_acacia_log:
-    category: "Block"
+    category: "Foraging Item"
   stripped_acacia_wood:
-    category: "Block"
+    category: "Foraging Item"
   stripped_bamboo_block:
-    category: "Block"
+    category: "Foraging Item"
   stripped_birch_log:
-    category: "Block"
+    category: "Foraging Item"
   stripped_birch_wood:
-    category: "Block"
+    category: "Foraging Item"
   stripped_cherry_log:
-    category: "Block"
+    category: "Foraging Item"
   stripped_cherry_wood:
-    category: "Block"
+    category: "Foraging Item"
   stripped_crimson_hyphae:
-    category: "Block"
+    category: "Foraging Item"
   stripped_crimson_stem:
-    category: "Block"
+    category: "Foraging Item"
   stripped_dark_oak_log:
-    category: "Block"
+    category: "Foraging Item"
   stripped_dark_oak_wood:
-    category: "Block"
+    category: "Foraging Item"
   stripped_jungle_log:
-    category: "Block"
+    category: "Foraging Item"
   stripped_jungle_wood:
-    category: "Block"
+    category: "Foraging Item"
   stripped_mangrove_log:
-    category: "Block"
+    category: "Foraging Item"
   stripped_mangrove_wood:
-    category: "Block"
+    category: "Foraging Item"
   stripped_oak_log:
-    category: "Block"
+    category: "Foraging Item"
   stripped_oak_wood:
-    category: "Block"
+    category: "Foraging Item"
   stripped_pale_oak_log:
-    category: "Block"
+    category: "Foraging Item"
   stripped_pale_oak_wood:
-    category: "Block"
+    category: "Foraging Item"
   stripped_spruce_log:
-    category: "Block"
+    category: "Foraging Item"
   stripped_spruce_wood:
-    category: "Block"
+    category: "Foraging Item"
   stripped_warped_hyphae:
-    category: "Block"
+    category: "Foraging Item"
   stripped_warped_stem:
-    category: "Block"
+    category: "Foraging Item"
   structure_block:
+    rarity: epic
     category: "Block"
   structure_void:
-    category: "Block"
-  sugar_cane:
+    rarity: epic
     category: "Block"
   sulfur:
     category: "Block"
@@ -1478,8 +1525,10 @@ formatted-items:
   terracotta:
     category: "Block"
   test_block:
+    rarity: epic
     category: "Block"
   test_instance_block:
+    rarity: epic
     category: "Block"
   tinted_glass:
     category: "Block"
@@ -1488,6 +1537,7 @@ formatted-items:
   trapped_chest:
     category: "Block"
   trial_spawner:
+    rarity: epic
     category: "Block"
   tube_coral:
     category: "Block"
@@ -1512,10 +1562,12 @@ formatted-items:
   tuff_wall:
     category: "Block"
   turtle_egg:
+    rarity: uncommon
     category: "Block"
   twisting_vines:
     category: "Block"
   vault:
+    rarity: epic
     category: "Block"
   verdant_froglight:
     category: "Block"
@@ -1530,7 +1582,7 @@ formatted-items:
   warped_fungus:
     category: "Block"
   warped_hyphae:
-    category: "Block"
+    category: "Foraging Item"
   warped_nylium:
     category: "Block"
   warped_planks:
@@ -1544,7 +1596,7 @@ formatted-items:
   warped_stairs:
     category: "Block"
   warped_stem:
-    category: "Block"
+    category: "Foraging Item"
   warped_trapdoor:
     category: "Block"
   warped_wart_block:
@@ -1702,8 +1754,7 @@ formatted-items:
   weeping_vines:
     category: "Block"
   wet_sponge:
-    category: "Block"
-  wheat:
+    rarity: rare
     category: "Block"
   white_concrete:
     category: "Block"
@@ -1712,6 +1763,7 @@ formatted-items:
   white_glazed_terracotta:
     category: "Block"
   white_shulker_box:
+    rarity: rare
     category: "Block"
   white_stained_glass:
     category: "Block"
@@ -1732,6 +1784,7 @@ formatted-items:
   yellow_glazed_terracotta:
     category: "Block"
   yellow_shulker_box:
+    rarity: rare
     category: "Block"
   yellow_stained_glass:
     category: "Block"

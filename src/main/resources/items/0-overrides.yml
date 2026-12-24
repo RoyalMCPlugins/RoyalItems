@@ -3,17 +3,10 @@
 
 formatted-items:
 
-  # Fuel: RoyalMinions reads fuel_id.
+  # fuel sets the fuel_id tag, for minion plugins that read it.
   coal:
     fuel: coal
-    lore:
-      - "&8Collection Item"
-      - ""
-      - "&7Increases the speed of"
-      - "&7your minion by &a5%&7 for 30"
-      - "&7minutes!"
-      - ""
-      - "&f&lCOMMON ORE"
+    category: "Mining Item"
 
   # Prestige items.
   golden_apple:

@@ -6,59 +6,82 @@
 formatted-items:
 
   angler_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   archer_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   armor_stand:
     category: "Decoration"
   arms_up_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   blade_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   brewer_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   burn_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   danger_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   explorer_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   flow_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   friend_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   glow_item_frame:
     category: "Decoration"
   guster_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   heart_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   heartbreak_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   howl_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   item_frame:
     category: "Decoration"
   miner_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   mourner_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   painting:
     category: "Decoration"
   plenty_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   prize_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   scrape_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   sheaf_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   shelter_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   skull_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   snort_pottery_sherd:
-    category: "Decoration"
+    rarity: uncommon
+    category: "Pottery Sherd"
   acacia_hanging_sign:
     category: "Decoration"
   acacia_sign:
