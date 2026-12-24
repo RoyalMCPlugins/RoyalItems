@@ -197,7 +197,12 @@ public final class FormatListener implements Listener {
         }
     }
 
-    @EventHandler(ignoreCancelled = true)
+    // Dressed in the slot only when the click takes the whole output onto an empty cursor. Any other
+    // click (half, one, a shift-click that doesn't fit) can leave part of the stack behind, and a
+    // dressed remainder no longer matches the plain recipe output, so the furnace stops. MONITOR, so a
+    // plugin that cancels the click can't leave the dressed stack in the slot either. What a
+    // shift-click or number key moved is dressed a tick later; the rest when the inventory closes.
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
     public void onFurnaceTake(InventoryClickEvent event) {
         if (event.getSlotType() != InventoryType.SlotType.RESULT) {
             return;
@@ -206,9 +211,19 @@ public final class FormatListener implements Listener {
         if (type != InventoryType.FURNACE && type != InventoryType.BLAST_FURNACE && type != InventoryType.SMOKER) {
             return;
         }
-        if (service.worldEnabled(event.getWhoClicked().getWorld())) {
-            replaceCurrent(event);
+        if (!service.worldEnabled(event.getWhoClicked().getWorld())) {
+            return;
         }
+        if (takesWholeStack(event.getAction(), event.getCursor())) {
+            replaceCurrent(event);
+        } else if (event.getWhoClicked() instanceof Player player) {
+            plugin.getServer().getScheduler().runTask(plugin, () -> service.formatInventory(player));
+        }
+    }
+
+    static boolean takesWholeStack(org.bukkit.event.inventory.InventoryAction action, ItemStack cursor) {
+        return action == org.bukkit.event.inventory.InventoryAction.PICKUP_ALL
+                && (cursor == null || cursor.getType().isAir());
     }
 
     @EventHandler(ignoreCancelled = true)
