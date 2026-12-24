@@ -131,21 +131,27 @@ public final class FormatListener implements Listener {
         }
     }
 
-    // Only a click that takes the whole output onto an empty cursor is dressed here. Any other click
-    // (half, one, onto a held stack, a shift-click that doesn't fit) leaves part of the stack in the
-    // slot, and a dressed remainder no longer matches the plain recipe output, so the furnace stops.
-    // Whatever is taken some other way is dressed when the inventory closes.
-    @EventHandler(ignoreCancelled = true)
+    // Dressed in the slot only when the click takes the whole output onto an empty cursor. Any other
+    // click (half, one, a shift-click that doesn't fit) can leave part of the stack behind, and a
+    // dressed remainder no longer matches the plain recipe output, so the furnace stops. MONITOR, so a
+    // plugin that cancels the click can't leave the dressed stack in the slot either. What a
+    // shift-click or number key moved is dressed a tick later; the rest when the inventory closes.
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
     public void onFurnaceTake(InventoryClickEvent event) {
-        if (event.getSlotType() != InventoryType.SlotType.RESULT || !takesWholeStack(event.getAction(), event.getCursor())) {
+        if (event.getSlotType() != InventoryType.SlotType.RESULT) {
             return;
         }
         InventoryType type = event.getInventory().getType();
         if (type != InventoryType.FURNACE && type != InventoryType.BLAST_FURNACE && type != InventoryType.SMOKER) {
             return;
         }
-        if (service.worldEnabled(event.getWhoClicked().getWorld())) {
+        if (!service.worldEnabled(event.getWhoClicked().getWorld())) {
+            return;
+        }
+        if (takesWholeStack(event.getAction(), event.getCursor())) {
             replaceCurrent(event);
+        } else if (event.getWhoClicked() instanceof Player player) {
+            plugin.getServer().getScheduler().runTask(plugin, () -> service.formatInventory(player));
         }
     }
 
