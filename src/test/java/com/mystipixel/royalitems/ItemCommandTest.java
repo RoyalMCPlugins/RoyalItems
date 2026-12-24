@@ -96,7 +96,7 @@ class ItemCommandTest {
                 gray + "Material: " + white + "STONE",
                 gray + "item_id:  " + white + "coal",
                 gray + "bonus: " + white + "5",
-                gray + "State:    " + yellow + "dressed, but the definition now uses STONE; left as-is",
+                gray + "State:    " + yellow + "dressed as STONE, which it no longer is; redressed on the next pickup, container close or craft",
                 gray + "Border:   " + yellow
                         + "vanilla: custom packet borders are not opted in (rarity lore still works)"),
                 inspect("inspect"));
@@ -115,7 +115,7 @@ class ItemCommandTest {
             command.onCommand(sender, mock(Command.class), "ri", new String[]{"give", "Steve", "coal"});
         }
         assertEquals(List.of(
-                org.bukkit.ChatColor.GRAY + "Usage: /ri <give|reload|inspect|formatinv|export>",
+                org.bukkit.ChatColor.GRAY + "Usage: /ri <give|reload|inspect|formatinv|strip|export>",
                 org.bukkit.ChatColor.GRAY + "Usage: /royalitems give <player> <id> [amount]",
                 org.bukkit.ChatColor.RED + "Player 'Steve' is not online."), sent);
     }

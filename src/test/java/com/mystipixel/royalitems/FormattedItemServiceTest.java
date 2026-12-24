@@ -494,6 +494,94 @@ class FormattedItemServiceTest {
                 service.formatIfSupported(new StackState(Material.COAL, ItemMeta.class).stack).getItemMeta().getTooltipStyle());
     }
 
+    private FormattedItemDefinition translated(Material material, String english, String key) throws Exception {
+        var plain = define(material, "&9" + english, List.of("Rare"), Map.of("rarity", "rare"));
+        var def = new FormattedItemDefinition(plain.id(), plain.material(), plain.displayName(), plain.lore(),
+                plain.tags(), null, english, key);
+        this.<Map<String, FormattedItemDefinition>>field("byId").put(def.id(), def);
+        this.<Map<Material, FormattedItemDefinition>>field("byMaterial").put(def.material(), def);
+        return def;
+    }
+
+    @Test void anAutomaticNameIsTheClientsOwnInTheRarityColour() throws Exception {
+        translated(Material.TNT, "Tnt", "block.minecraft.tnt");
+        Component name = service.formatIfSupported(new StackState(Material.TNT, ItemMeta.class).stack).getItemMeta().itemName();
+        String json = net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(name);
+        assertTrue(json.contains("\"translate\":\"block.minecraft.tnt\""), json);
+        assertTrue(json.contains("\"fallback\":\"Tnt\""), json);
+        assertTrue(json.contains("blue"), json);
+    }
+
+    // versions before 2026.52 wrote the English text, and that is what is left on a drop or an entity
+    @Test void aDropWithTheOldEnglishNameIsRecognisedAfterNamesBecameTranslated() throws Exception {
+        translated(Material.ARMOR_STAND, "Armor Stand", "item.minecraft.armor_stand");
+        StackState drop = new StackState(Material.ARMOR_STAND, ItemMeta.class);
+        drop.name = Component.text("Armor Stand", net.kyori.adventure.text.format.NamedTextColor.BLUE)
+                .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false);
+        ItemStack healed = service.formatIfSupported(drop.stack);
+        assertEquals("armor_stand", service.getItemId(healed));
+        assertNull(healed.getItemMeta().displayName());
+    }
+
+    @Test void theRarityIsReadableFromTheItem() throws Exception {
+        define(Material.DIAMOND_SWORD, "Diamond Sword", List.of("Rare"), Map.of("rarity", "rare"));
+        StackState plain = new StackState(Material.DIAMOND_SWORD, Damageable.class);
+        assertNull(service.getRarity(plain.stack));
+        assertEquals("rare", service.getRarity(service.formatIfSupported(plain.stack)));
+    }
+
+    @Test void strippingLeavesOnlyWhatIsNotOurs() throws Exception {
+        define(Material.DIAMOND_SWORD, "Diamond Sword", List.of("Rare"), Map.of("rarity", "rare"));
+        ItemStack dressed = service.formatIfSupported(new StackState(Material.DIAMOND_SWORD, Damageable.class).stack);
+        states.get(dressed).name = Component.text("Excalibur");
+        ItemStack bare = service.strip(dressed);
+        assertEquals(Component.text("Excalibur"), bare.getItemMeta().displayName());
+        assertNull(bare.getItemMeta().itemName());
+        assertNull(bare.getItemMeta().lore());
+        assertTrue(states.get(bare).tags.isEmpty());
+        assertSame(bare, service.strip(bare));
+    }
+
+    @Test void itemsWithARemovedDefinitionAreKeptUnlessConfigured() throws Exception {
+        define(Material.COAL, "Coal", List.of("Common"), Map.of());
+        ItemStack dressed = service.formatIfSupported(new StackState(Material.COAL, ItemMeta.class).stack);
+        field("byId", Map.class).clear();
+        field("byMaterial", Map.class).clear();
+        assertSame(dressed, service.formatIfSupported(dressed));
+        flag("stripRemoved");
+        assertNull(service.getItemId(service.formatIfSupported(dressed)));
+    }
+
+    @Test void enchantedVanillaItemsAreDressedOnlyWhenConfigured() throws Exception {
+        define(Material.DIAMOND_SWORD, "Diamond Sword", List.of("Rare"), Map.of());
+        StackState sword = new StackState(Material.DIAMOND_SWORD, Damageable.class);
+        when(sword.meta.hasEnchants()).thenReturn(true);
+        assertSame(sword.stack, service.formatIfSupported(sword.stack));
+        assertEquals(FormattedItemService.SkipReason.ENCHANTED, service.skipReason(sword.stack));
+        flag("dressEnchanted");
+        assertNull(service.skipReason(sword.stack));
+        assertEquals("diamond_sword", service.getItemId(service.formatIfSupported(sword.stack)));
+    }
+
+    @Test void shieldsAreDressedButBannersAreNot() throws Exception {
+        define(Material.SHIELD, "Shield", List.of("Uncommon"), Map.of());
+        define(Material.WHITE_BANNER, "Banner", List.of("Common"), Map.of());
+        assertEquals("shield", service.getItemId(service.formatIfSupported(
+                new StackState(Material.SHIELD, org.bukkit.inventory.meta.ShieldMeta.class).stack)));
+        StackState banner = new StackState(Material.WHITE_BANNER, org.bukkit.inventory.meta.BannerMeta.class);
+        assertSame(banner.stack, service.formatIfSupported(banner.stack));
+    }
+
+    private <T> T field(String name, Class<T> type) throws Exception {
+        return type.cast(this.<Object>field(name));
+    }
+
+    private void flag(String name) throws Exception {
+        var field = FormattedItemService.class.getDeclaredField(name);
+        field.setAccessible(true);
+        field.set(service, true);
+    }
+
     private final class StackState {
         final Material material;
         final Class<? extends ItemMeta> metaClass;
