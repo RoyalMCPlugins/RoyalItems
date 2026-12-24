@@ -63,6 +63,9 @@ public final class FormattedItemService {
     private static final String NAME_STAMP = "_ri_name";
     private static final String LORE_STAMP = "_ri_lore";
     private static final String STYLE_STAMP = "_ri_style";
+    // Where our name is stored. Absent on items dressed before 2026.52, which kept it in custom_name.
+    private static final String STORE_STAMP = "_ri_store";
+    private static final String ITEM_NAME_STORE = "item_name";
     // name stamp of an item whose name we left unset
     private static final String NO_NAME = fingerprint(null);
 
@@ -85,6 +88,8 @@ public final class FormattedItemService {
     private final Map<String, ItemStack> templates = new HashMap<>();   // id -> prebuilt stack (amount 1)
     // parsed name and lore per definition and their stamps, so dressing doesn't re-parse and re-hash them
     private final Map<FormattedItemDefinition, Rendered> rendered = new java.util.IdentityHashMap<>();
+    // stamps of every name the catalog renders, to recognise one of ours copied onto an entity
+    private final Set<String> nameStamps = new HashSet<>();
     // concurrent: getTag/getFuelId are public and may be called off-thread
     private final Map<String, NamespacedKey> tagKeys = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<String, Rarity> rarities = new HashMap<>();
@@ -126,6 +131,7 @@ public final class FormattedItemService {
         byMaterial.clear(); byMaterial.putAll(next.byMaterial);
         templates.clear(); templates.putAll(next.templates);
         rendered.clear(); rendered.putAll(next.rendered);
+        nameStamps.clear(); nameStamps.addAll(next.nameStamps);
         rarities.clear(); rarities.putAll(next.rarities);
         rules.clear(); rules.addAll(next.rules);
         disabledWorlds.clear(); disabledWorlds.addAll(next.disabledWorlds);
@@ -353,6 +359,10 @@ public final class FormattedItemService {
                     + "; drops of it will use '" + prev.id() + "'.");
         }
         templates.put(def.id(), template);
+        Rendered look = rendered.get(def);
+        if (look != null && look.name() != null) {
+            nameStamps.add(look.nameStamp());
+        }
         return true;
     }
 
@@ -536,8 +546,12 @@ public final class FormattedItemService {
             return refreshIfStale(stack, ourId);
         }
         FormattedItemDefinition def = byMaterial.get(stack.getType());
-        if (def == null || looksCustom(stack)) {
+        if (def == null) {
             return stack;
+        }
+        if (looksCustom(stack)) {
+            ItemStack healed = withoutOrphanName(stack, def);
+            return healed == null ? stack : dress(healed, def, true);
         }
         ItemStack template = stack.hasItemMeta() ? null : templates.get(def.id());
         if (template != null) {
@@ -569,6 +583,7 @@ public final class FormattedItemService {
             return now != null ? dress(stack, now, false) : undress(stack);
         }
         if (def.hash().equals(readTag(stack, key(DEF_HASH))) && readTag(stack, key(OWNED_TAGS)) != null
+                && ITEM_NAME_STORE.equals(readTag(stack, key(STORE_STAMP)))
                 && !needsStyleCleanup(stack) && !hidesLodestoneName(stack)) {
             return stack;
         }
@@ -587,13 +602,19 @@ public final class FormattedItemService {
         // A bound compass is named "Lodestone Compass" by vanilla; any name of ours would hide that.
         Component name = isLodestoneCompass(meta) ? null : look.name();
         List<Component> lore = look.lore();
-        // A field is ours to rewrite only while its stamp matches what we last wrote. Unstamped names are
-        // still ours if italics are explicitly off (anvil renames are unstyled); unstamped lore is not.
-        Component currentName = meta.displayName();
-        if (fresh || owns(pdc, NAME_STAMP, fingerprint(currentName)) || styledByUs(currentName)) meta.displayName(name);
+        // A field is ours to rewrite only while its stamp matches what we last wrote; unstamped lore is not.
+        // Our name goes in item_name, the item's own default name. custom_name means "renamed by a
+        // player" to vanilla: a name tag with one names a mob, and placed boats, armor stands, spawn-egg
+        // mobs and bucketed fish copy it. Items dressed before 2026.52 have ours there: take it off.
+        String nameStamp = pdc.get(key(NAME_STAMP), PersistentDataType.STRING);
+        Component customName = meta.displayName();
+        if (customName != null && wroteAsCustomName(nameStamp, customName, look)) meta.displayName(null);
+        Component itemName = meta.hasItemName() ? meta.itemName() : null;
+        if (fresh || itemName == null || fingerprint(itemName).equals(nameStamp)) meta.itemName(name);
         if (fresh || owns(pdc, LORE_STAMP, loreFingerprint(meta.lore()))) meta.lore(lore);
         pdc.set(key(NAME_STAMP), PersistentDataType.STRING, name == null ? NO_NAME : look.nameStamp());
         pdc.set(key(LORE_STAMP), PersistentDataType.STRING, look.loreStamp());
+        pdc.set(key(STORE_STAMP), PersistentDataType.STRING, ITEM_NAME_STORE);
 
         String previous = pdc.get(key(OWNED_TAGS), PersistentDataType.STRING);
         Set<String> oldTags = new HashSet<>();
@@ -633,10 +654,10 @@ public final class FormattedItemService {
     }
 
     /**
-     * The anvil result with our name put back, or {@code result} unchanged. An anvil with an empty or
-     * untouched rename field drops the custom name, which for a dressed item is ours; vanilla would fall
-     * back to the material's own name, so ours is the right one to fall back to. A name the player
-     * typed is kept.
+     * The anvil result with our name put back, or {@code result} unchanged. Our name is in item_name,
+     * which the anvil keeps whatever the rename field says, so only an item dressed before 2026.52 (name
+     * in custom_name, which an empty or untouched rename field drops) needs it: it is redressed, which
+     * moves our name to item_name. A name the player typed is kept.
      */
     public ItemStack restoreAnvilName(ItemStack result) {
         if (result == null || result.getType().isAir()) {
@@ -644,23 +665,11 @@ public final class FormattedItemService {
         }
         String id = getItemId(result);
         FormattedItemDefinition def = id == null ? null : byId.get(id);
-        if (def == null || def.material() != result.getType()) {
+        if (def == null || def.material() != result.getType()
+                || ITEM_NAME_STORE.equals(readTag(result, key(STORE_STAMP)))) {
             return result;
         }
-        String stamp = readTag(result, key(NAME_STAMP));
-        ItemMeta meta = result.getItemMeta();
-        if (meta == null || meta.displayName() != null || stamp == null || NO_NAME.equals(stamp)) {
-            return result;
-        }
-        Rendered look = rendered.computeIfAbsent(def, FormattedItemService::render);
-        if (look.name() == null || !stamp.equals(look.nameStamp())) {
-            return result;
-        }
-        ItemStack updated = result.clone();
-        ItemMeta copy = updated.getItemMeta();
-        copy.displayName(look.name());
-        updated.setItemMeta(copy);
-        return updated;
+        return dress(result, def, false);
     }
 
     /**
@@ -685,8 +694,13 @@ public final class FormattedItemService {
             return stack;
         }
         PersistentDataContainer pdc = meta.getPersistentDataContainer();
-        if (owns(pdc, NAME_STAMP, fingerprint(meta.displayName())) || styledByUs(meta.displayName())) {
+        String nameStamp = pdc.get(key(NAME_STAMP), PersistentDataType.STRING);
+        Component customName = meta.displayName();
+        if (customName != null && wroteAsCustomName(nameStamp, customName, null)) {
             meta.displayName(null);
+        }
+        if (meta.hasItemName() && fingerprint(meta.itemName()).equals(nameStamp)) {
+            meta.itemName(null);
         }
         if (owns(pdc, LORE_STAMP, loreFingerprint(meta.lore()))) {
             meta.lore(null);
@@ -720,6 +734,49 @@ public final class FormattedItemService {
     // text() always sets italics explicitly off
     private static boolean styledByUs(Component name) {
         return name != null && name.decoration(TextDecoration.ITALIC) == TextDecoration.State.FALSE;
+    }
+
+    // Whether a custom_name is one we wrote: the name we last stamped, the definition's current name,
+    // or, on a v0.1 item with no name stamp, any name with italics explicitly off (anvil renames are
+    // unstyled). Once a stamp exists a non-matching name is the player's, styled or not.
+    private static boolean wroteAsCustomName(String nameStamp, Component customName, Rendered look) {
+        String print = fingerprint(customName);
+        return print.equals(nameStamp)
+                || (look != null && look.name() != null && print.equals(look.nameStamp()))
+                || (nameStamp == null && styledByUs(customName));
+    }
+
+    // A stack whose only custom data is the name we write, with our identity lost: a placed entity or
+    // block entity took the name and gave it back on the drop (boats, minecarts, armor stands, shulker
+    // boxes, items dressed before 2026.52). Returns a copy without that name, or null if it isn't one.
+    private ItemStack withoutOrphanName(ItemStack stack, FormattedItemDefinition def) {
+        ItemMeta meta = stack.getItemMeta();
+        if (meta == null || !meta.hasDisplayName()) {
+            return null;
+        }
+        Rendered look = rendered.computeIfAbsent(def, FormattedItemService::render);
+        if (look.name() == null || !look.nameStamp().equals(fingerprint(meta.displayName()))) {
+            return null;
+        }
+        ItemStack copy = stack.clone();
+        ItemMeta bare = copy.getItemMeta();
+        bare.displayName(null);
+        copy.setItemMeta(bare);
+        return looksCustom(copy) ? null : copy;
+    }
+
+    /**
+     * Whether {@code name} is exactly a name RoyalItems renders for some item: such a name on an entity
+     * was copied there from an item dressed before 2026.52, not given by a player.
+     */
+    public boolean isRenderedName(Component name) {
+        return name != null && !nameStamps.isEmpty() && nameStamps.contains(fingerprint(name));
+    }
+
+    /** Whether {@code stack} is ours and dressed with {@code def} as it is now, in the current format. */
+    public boolean isCurrent(ItemStack stack, FormattedItemDefinition def) {
+        return def != null && def.hash().equals(readTag(stack, key(DEF_HASH)))
+                && ITEM_NAME_STORE.equals(readTag(stack, key(STORE_STAMP)));
     }
 
     private boolean owns(PersistentDataContainer pdc, String stamp, String value) {
@@ -792,6 +849,30 @@ public final class FormattedItemService {
         return changed;
     }
 
+    /**
+     * Refresh the stacks in a player's inventory that are already ours (new definition, new storage
+     * format), without dressing plain ones; returns how many changed. Cheap: untouched stacks are read
+     * through the PDC view only.
+     */
+    public int refreshInventory(Player player) {
+        if (!player.isOnline() || !worldEnabled(player.getWorld())) return 0;
+        ItemStack[] contents = player.getInventory().getContents();
+        int changed = 0;
+        for (int i = 0; i < contents.length; i++) {
+            String id = getItemId(contents[i]);
+            if (id == null) continue;
+            ItemStack refreshed = refreshIfStale(contents[i], id);
+            if (refreshed != contents[i]) {
+                contents[i] = refreshed;
+                changed++;
+            }
+        }
+        if (changed > 0) {
+            player.getInventory().setContents(contents);
+        }
+        return changed;
+    }
+
     private boolean looksCustom(ItemStack stack) {
         if (!stack.hasItemMeta()) {
             return false;
@@ -834,7 +915,7 @@ public final class FormattedItemService {
         if (byMaterial.get(stack.getType()) == null) {
             return SkipReason.NO_DEFINITION;
         }
-        if (!stack.hasItemMeta()) {
+        if (!stack.hasItemMeta() || withoutOrphanName(stack, byMaterial.get(stack.getType())) != null) {
             return null;
         }
         ItemMeta meta = stack.getItemMeta();

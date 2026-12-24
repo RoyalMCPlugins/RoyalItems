@@ -87,7 +87,7 @@ class FormattedItemServiceTest {
         Class<? extends ItemMeta> templateMeta = material.name().endsWith("SHULKER_BOX") ? BlockStateMeta.class
                 : material.name().endsWith("SWORD") ? Damageable.class : ItemMeta.class;
         StackState template = new StackState(material, templateMeta);
-        template.name = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacyAmpersand()
+        template.itemName = net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacyAmpersand()
                 .deserialize(name).decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false);
         template.lore = lore.stream().<Component>map(line -> net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
                 .legacyAmpersand().deserialize(line).decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false)).toList();
@@ -133,6 +133,7 @@ class FormattedItemServiceTest {
         StackState moved = new StackState(material, from.metaClass);
         moved.tags.putAll(from.tags);
         moved.name = from.name;
+        moved.itemName = from.itemName;
         moved.lore = from.lore;
         moved.damage = from.damage;
         moved.amount = from.amount;
@@ -150,7 +151,8 @@ class FormattedItemServiceTest {
 
         assertEquals("netherite_sword", service.getItemId(upgraded));
         assertEquals(Component.text("Netherite Sword").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false),
-                upgraded.getItemMeta().displayName());
+                upgraded.getItemMeta().itemName());
+        assertNull(upgraded.getItemMeta().displayName());
         assertEquals(40, ((Damageable) upgraded.getItemMeta()).getDamage());
     }
 
@@ -163,22 +165,109 @@ class FormattedItemServiceTest {
 
         assertNull(service.getItemId(upgraded));
         assertNull(upgraded.getItemMeta().displayName());
+        assertNull(upgraded.getItemMeta().itemName());
         assertNull(upgraded.getItemMeta().lore());
         assertEquals(Set.of(new NamespacedKey("other", "mark")), states.get(upgraded).tags.keySet());
     }
 
-    @Test void anAnvilResultGetsOurNameBackButKeepsATypedOne() throws Exception {
+    @Test void anAnvilLeavesACurrentItemAloneAndMovesALegacyNameToItemName() throws Exception {
         define(Material.DIAMOND_SWORD, "Diamond Sword", List.of("Rare"), Map.of());
         ItemStack dressed = service.formatIfSupported(new StackState(Material.DIAMOND_SWORD, Damageable.class).stack);
-        Component ours = dressed.getItemMeta().displayName();
+        Component ours = dressed.getItemMeta().itemName();
+        assertSame(dressed, service.restoreAnvilName(dressed));     // item_name survives any anvil use
 
-        ItemStack combined = dressed.clone();
-        states.get(combined).name = null;
-        assertEquals(ours, service.restoreAnvilName(combined).getItemMeta().displayName());
+        // dressed before 2026.52: our name was custom_name, which an untouched rename field drops
+        ItemStack legacy = dressed.clone();
+        states.get(legacy).itemName = null;
+        states.get(legacy).tags.remove(new NamespacedKey("royalitems", "_ri_store"));
+        ItemStack restored = service.restoreAnvilName(legacy);
+        assertEquals(ours, restored.getItemMeta().itemName());
+        assertNull(restored.getItemMeta().displayName());
 
-        ItemStack renamed = dressed.clone();
+        ItemStack renamed = legacy.clone();
         states.get(renamed).name = Component.text("Excalibur");
-        assertSame(renamed, service.restoreAnvilName(renamed));
+        assertEquals(Component.text("Excalibur"), service.restoreAnvilName(renamed).getItemMeta().displayName());
+    }
+
+    // B1: vanilla only lets a name tag name a mob when it has a custom_name; ours must not be one
+    @Test void ourNameIsTheItemNameNeverACustomName() throws Exception {
+        define(Material.NAME_TAG, "&fName Tag", List.of("Common"), Map.of());
+        ItemStack dressed = service.formatIfSupported(new StackState(Material.NAME_TAG, ItemMeta.class).stack);
+        assertNull(dressed.getItemMeta().displayName());
+        assertEquals(Component.text("Name Tag").color(net.kyori.adventure.text.format.NamedTextColor.WHITE)
+                .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false), dressed.getItemMeta().itemName());
+        assertSame(dressed, service.formatIfSupported(dressed));
+    }
+
+    private ItemStack legacyDressed(Material material, Class<? extends ItemMeta> metaClass) {
+        ItemStack current = service.formatIfSupported(new StackState(material, metaClass).stack);
+        StackState legacy = states.get(current.clone());
+        legacy.name = legacy.itemName;
+        legacy.itemName = null;
+        legacy.tags.remove(new NamespacedKey("royalitems", "_ri_store"));
+        return legacy.stack;
+    }
+
+    @Test void itemsDressedBefore2026_52MoveTheirNameToItemName() throws Exception {
+        define(Material.NAME_TAG, "&fName Tag", List.of("Common"), Map.of());
+        ItemStack legacy = legacyDressed(Material.NAME_TAG, ItemMeta.class);
+        Component ours = legacy.getItemMeta().displayName();
+        ItemStack migrated = service.formatIfSupported(legacy);
+        assertNull(migrated.getItemMeta().displayName());
+        assertEquals(ours, migrated.getItemMeta().itemName());
+        assertEquals("item_name", service.getTag(migrated, "_ri_store"));
+        assertSame(migrated, service.formatIfSupported(migrated));
+        assertTrue(service.isCurrent(migrated, service.byId("name_tag")));
+        assertFalse(service.isCurrent(legacy, service.byId("name_tag")));
+    }
+
+    @Test void aPlayerRenameOnALegacyItemSurvivesTheMove() throws Exception {
+        define(Material.DIAMOND_SWORD, "&bDiamond Sword", List.of("Rare"), Map.of());
+        ItemStack legacy = legacyDressed(Material.DIAMOND_SWORD, Damageable.class);
+        states.get(legacy).name = Component.text("Excalibur");
+        ItemStack migrated = service.formatIfSupported(legacy);
+        assertEquals(Component.text("Excalibur"), migrated.getItemMeta().displayName());
+        assertNotNull(migrated.getItemMeta().itemName());
+    }
+
+    // B4: a styled, non-italic rename from another plugin is the player's once a name stamp exists
+    @Test void aStyledPlayerRenameSurvivesADefinitionChange() throws Exception {
+        define(Material.DIAMOND_SWORD, "&bDiamond Sword", List.of("Rare"), Map.of());
+        ItemStack dressed = service.formatIfSupported(new StackState(Material.DIAMOND_SWORD, Damageable.class).stack);
+        Component styled = Component.text("Frostbite").color(net.kyori.adventure.text.format.NamedTextColor.AQUA)
+                .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false);
+        states.get(dressed).name = styled;
+        define(Material.DIAMOND_SWORD, "&6Diamond Sword", List.of("Epic"), Map.of());
+        assertEquals(styled, service.formatIfSupported(dressed).getItemMeta().displayName());
+    }
+
+    // B3/B10: a boat, armor stand or shulker box placed before 2026.52 drops with only our old name
+    @Test void aDropCarryingOnlyOurNameIsDressedAgain() throws Exception {
+        define(Material.ARMOR_STAND, "&fArmor Stand", List.of("Common"), Map.of());
+        Component ours = service.formatIfSupported(new StackState(Material.ARMOR_STAND, ItemMeta.class).stack)
+                .getItemMeta().itemName();
+        StackState drop = new StackState(Material.ARMOR_STAND, ItemMeta.class);
+        drop.name = ours;
+        assertNull(service.skipReason(drop.stack));
+        ItemStack healed = service.formatIfSupported(drop.stack);
+        assertEquals("armor_stand", service.getItemId(healed));
+        assertNull(healed.getItemMeta().displayName());
+        assertEquals(ours, healed.getItemMeta().itemName());
+        assertEquals(ours, drop.name);                                 // input untouched
+
+        StackState renamed = new StackState(Material.ARMOR_STAND, ItemMeta.class);
+        renamed.name = Component.text("Armor Stand");                 // an anvil rename: plain text
+        assertSame(renamed.stack, service.formatIfSupported(renamed.stack));
+        assertEquals(FormattedItemService.SkipReason.CUSTOM_NAME, service.skipReason(renamed.stack));
+    }
+
+    @Test void undressRemovesOurItemNameButKeepsARename() throws Exception {
+        define(Material.DIAMOND_SWORD, "Diamond Sword", List.of("Rare"), Map.of());
+        ItemStack dressed = service.formatIfSupported(new StackState(Material.DIAMOND_SWORD, Damageable.class).stack);
+        states.get(dressed).name = Component.text("Excalibur");
+        ItemStack upgraded = service.formatIfSupported(asMaterial(dressed, Material.NETHERITE_SWORD));
+        assertNull(upgraded.getItemMeta().itemName());
+        assertEquals(Component.text("Excalibur"), upgraded.getItemMeta().displayName());
     }
 
     @Test void playerNameAndForeignLoreSurviveRepeatedRefreshes() throws Exception {
@@ -204,7 +293,7 @@ class FormattedItemServiceTest {
         assertNull(service.getFuelId(refreshed));
         assertNull(service.getTag(refreshed, "bonus"));
         assertEquals("42", states.get(refreshed).tags.get(new NamespacedKey("quests", "progress")));
-        assertNotEquals(dressed.getItemMeta().displayName(), refreshed.getItemMeta().displayName());
+        assertNotEquals(dressed.getItemMeta().itemName(), refreshed.getItemMeta().itemName());
         assertNotEquals(dressed.getItemMeta().lore(), refreshed.getItemMeta().lore());
         assertSame(refreshed, service.formatIfSupported(refreshed));
         assertEquals("coal", service.getFuelId(dressed));
@@ -355,6 +444,7 @@ class FormattedItemServiceTest {
         bound.lodestone = true;
         ItemStack dressed = service.formatIfSupported(bound.stack);
         assertNull(dressed.getItemMeta().displayName());
+        assertNull(dressed.getItemMeta().itemName());
         assertEquals(1, dressed.getItemMeta().lore().size());
         assertEquals("compass", service.getItemId(dressed));
         assertSame(dressed, service.formatIfSupported(dressed));
@@ -364,9 +454,10 @@ class FormattedItemServiceTest {
         define(Material.COMPASS, "&aCompass", List.of("Tool"), Map.of());
         ItemStack dressed = service.formatIfSupported(
                 new StackState(Material.COMPASS, org.bukkit.inventory.meta.CompassMeta.class).stack);
-        assertNotNull(dressed.getItemMeta().displayName());
+        assertNotNull(dressed.getItemMeta().itemName());
         states.get(dressed).lodestone = true;                    // player uses it on a lodestone
         ItemStack refreshed = service.formatIfSupported(dressed);
+        assertNull(refreshed.getItemMeta().itemName());
         assertNull(refreshed.getItemMeta().displayName());
         assertEquals(1, refreshed.getItemMeta().lore().size());
         assertSame(refreshed, service.formatIfSupported(refreshed));
@@ -412,6 +503,7 @@ class FormattedItemServiceTest {
         final Map<NamespacedKey, String> tags = new HashMap<>();
         org.bukkit.block.BlockState blockState = mock(org.bukkit.block.BlockState.class);
         Component name;
+        Component itemName;
         List<Component> lore;
         NamespacedKey style;
         int damage;
@@ -436,6 +528,9 @@ class FormattedItemServiceTest {
             when(meta.displayName()).thenAnswer(i -> name);
             doAnswer(i -> { name = i.getArgument(0); return null; }).when(meta).displayName(nullable(Component.class));
             when(meta.hasDisplayName()).thenAnswer(i -> name != null);
+            when(meta.itemName()).thenAnswer(i -> itemName);
+            doAnswer(i -> { itemName = i.getArgument(0); return null; }).when(meta).itemName(nullable(Component.class));
+            when(meta.hasItemName()).thenAnswer(i -> itemName != null);
             when(meta.lore()).thenAnswer(i -> lore);
             doAnswer(i -> { lore = i.getArgument(0); return null; }).when(meta).lore(nullable(List.class));
             when(meta.hasLore()).thenAnswer(i -> lore != null && !lore.isEmpty());
@@ -456,6 +551,7 @@ class FormattedItemServiceTest {
             StackState copy = new StackState(material, metaClass);
             copy.tags.putAll(tags);
             copy.name = name;
+            copy.itemName = itemName;
             copy.lore = lore == null ? null : List.copyOf(lore);
             copy.damage = damage;
             copy.lodestone = lodestone;

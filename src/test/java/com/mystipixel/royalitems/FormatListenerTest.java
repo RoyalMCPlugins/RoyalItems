@@ -39,4 +39,28 @@ class FormatListenerTest {
 
         verify(entity).setItemStack(dressed);
     }
+
+    // an entity placed from an item dressed before 2026.52 carries our name: only that exact name goes
+    @Test void ourOldNameIsTakenOffAnEntityButAPlayersNameStays() {
+        FormattedItemService service = mock(FormattedItemService.class);
+        net.kyori.adventure.text.Component ours = net.kyori.adventure.text.Component.text("Oak Boat");
+        net.kyori.adventure.text.Component players = net.kyori.adventure.text.Component.text("Dinghy");
+        when(service.isRenderedName(ours)).thenReturn(true);
+        FormatListener listener = new FormatListener(mock(RoyalItemsPlugin.class), service);
+
+        org.bukkit.entity.Boat boat = mock(org.bukkit.entity.Boat.class);
+        when(boat.customName()).thenReturn(ours);
+        listener.cleanEntity(boat);
+        verify(boat).customName(null);
+
+        org.bukkit.entity.Boat named = mock(org.bukkit.entity.Boat.class);
+        when(named.customName()).thenReturn(players);
+        listener.cleanEntity(named);
+        verify(named, never()).customName(any());
+
+        Player player = mock(Player.class);
+        when(player.customName()).thenReturn(ours);
+        listener.cleanEntity(player);
+        verify(player, never()).customName(any());
+    }
 }
