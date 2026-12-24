@@ -163,7 +163,7 @@ public final class ItemCommand implements CommandExecutor, TabCompleter {
                 state = messages.get("inspect.states.definition-missing");
             } else if (def.material() != held.getType()) {
                 state = messages.get("inspect.states.material-changed", "material", String.valueOf(def.material()));
-            } else if (def.hash().equals(service.getTag(held, FormattedItemService.DEF_HASH))) {
+            } else if (service.isCurrent(held, def)) {
                 state = messages.get("inspect.states.up-to-date");
             } else {
                 state = messages.get("inspect.states.outdated");

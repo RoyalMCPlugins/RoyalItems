@@ -1,3 +1,24 @@
+# Next release: names move to item_name
+
+RoyalItems now writes its name to the item's own name (the `item_name` component) instead of a
+custom name. To vanilla a custom name means "renamed by a player", so it caused:
+
+- an unrenamed name tag naming a mob "Name Tag" (and being used up);
+- placed boats, minecarts, armor stands, spawn-egg mobs and bucketed fish taking the
+  item's name ("Oak Boat" labels, a mob called "Zombie Spawn Egg"), and the broken entity dropping an
+  item that kept only that name and was never dressed again;
+- floating labels on framed items and "using [Diamond Sword]" death messages.
+
+Nothing needs to be done on update. Items already dressed move over by themselves when they are next
+touched (join, pickup, container close, craft, anvil, `/royalitems reload` for online players):
+our name comes off the custom name and goes into `item_name`, and a name a player gave stays.
+Entities named by an older item lose that name when their chunk loads; a framed dressed item is
+updated the same way. Drops that carry only our old name (from boats, minecarts, armor stands or
+containers placed earlier) are recognised and dressed again.
+
+Plugins that match RoyalItems' stacks against a fresh dressing (RoyalBazaar, RoyalSacks, EconGuard)
+keep working: players' dressed items are brought up to date on join and after a reload.
+
 # RoyalItems 2026.37.0
 
 This update fixes missing-texture hover backgrounds without requiring a resource pack. Existing

@@ -82,6 +82,72 @@ public final class FormatListener implements Listener {
         });
     }
 
+    // Items dressed before 2026.52 kept our name in custom_name, which vanilla copies onto the entity
+    // a boat, minecart, armor stand, spawn egg or fish bucket creates: an "Oak Boat"
+    // label, a mob called "Zombie Spawn Egg". Such stacks are migrated as soon as they are touched,
+    // but one used first still names its entity: take the name off. A player's name is never one of
+    // ours (anvil names are plain text), so only an exact rendered name is removed.
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEntityPlace(org.bukkit.event.entity.EntityPlaceEvent event) {
+        clearOurNameNextTick(event.getEntity());
+    }
+
+    // dispensers don't fire EntityPlaceEvent
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
+    public void onVehicleCreate(org.bukkit.event.vehicle.VehicleCreateEvent event) {
+        clearOurNameNextTick(event.getVehicle());
+    }
+
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
+    public void onCreatureSpawn(org.bukkit.event.entity.CreatureSpawnEvent event) {
+        var reason = event.getSpawnReason();
+        if (reason == org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.SPAWNER_EGG
+                || reason == org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.DISPENSE_EGG
+                || reason == org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.BUCKET) {
+            clearOurNameNextTick(event.getEntity());
+        }
+    }
+
+    // Entities placed or framed before 2026.52: clear our name off them and migrate framed items
+    // (a framed item with a custom_name shows a floating label) as their chunk loads.
+    @EventHandler
+    public void onEntitiesLoad(org.bukkit.event.world.EntitiesLoadEvent event) {
+        if (!service.worldEnabled(event.getWorld())) {
+            return;
+        }
+        for (org.bukkit.entity.Entity entity : event.getEntities()) {
+            cleanEntity(entity);
+        }
+    }
+
+    private void clearOurNameNextTick(org.bukkit.entity.Entity entity) {
+        if (!service.worldEnabled(entity.getWorld())) {
+            return;
+        }
+        // the spawning item's components are applied after these events
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (entity.isValid()) cleanEntity(entity);
+        });
+    }
+
+    void cleanEntity(org.bukkit.entity.Entity entity) {
+        if (entity instanceof org.bukkit.entity.ItemFrame frame) {
+            ItemStack framed = frame.getItem();
+            if (service.getItemId(framed) != null) {
+                ItemStack refreshed = service.formatIfSupported(framed);
+                if (refreshed != framed) frame.setItem(refreshed, false);
+            }
+            return;
+        }
+        // Only what an item can create. An always-visible name was set by a plugin (a hologram, a shop
+        // label that shows an item's name): placing an item never makes the name visible.
+        boolean fromItem = entity instanceof org.bukkit.entity.Vehicle
+                || entity instanceof org.bukkit.entity.ArmorStand || entity instanceof org.bukkit.entity.Mob;
+        if (fromItem && !entity.isCustomNameVisible() && service.isRenderedName(entity.customName())) {
+            entity.customName(null);
+        }
+    }
+
     @EventHandler
     public void onEntityDeath(EntityDeathEvent event) {
         if (service.worldEnabled(event.getEntity().getWorld())) {
@@ -189,8 +255,15 @@ public final class FormatListener implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         plugin.updateBorderAudience(event.getPlayer());
-        if (service.formatOnJoin() && service.worldEnabled(event.getPlayer().getWorld())) {
+        if (!service.worldEnabled(event.getPlayer().getWorld())) {
+            return;
+        }
+        // Items already ours are always brought up to date (definition and storage format), so plugins
+        // that match them against a fresh dressing (RoyalBazaar, RoyalSacks, EconGuard) recognise them.
+        if (service.formatOnJoin()) {
             service.formatInventory(event.getPlayer());
+        } else {
+            service.refreshInventory(event.getPlayer());
         }
     }
 

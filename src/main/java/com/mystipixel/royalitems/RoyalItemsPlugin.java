@@ -186,7 +186,14 @@ public final class RoyalItemsPlugin extends JavaPlugin {
         stopRuntimeTasks();
         setupTooltipBorders();
         setupInventorySweep();
-        for (org.bukkit.entity.Player player : getServer().getOnlinePlayers()) player.updateInventory();
+        // Bring online players' dressed items up to date now, one player per tick, rather than on their
+        // next container close: until then plugins comparing against the new dressing skip them.
+        long delay = 1;
+        for (org.bukkit.entity.Player player : getServer().getOnlinePlayers()) {
+            getServer().getScheduler().runTaskLater(this, () -> {
+                if (player.isOnline() && service.refreshInventory(player) == 0) player.updateInventory();
+            }, delay++);
+        }
     }
 
     // items/*.yml is enumerated from the jar so new category files ship without a code change
