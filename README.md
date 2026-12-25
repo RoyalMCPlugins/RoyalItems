@@ -83,6 +83,12 @@ plugins/RoyalItems/
     └── weapons.yml
 ```
 
+New settings are added to `config.yml` at startup after an update, with their comments. Your own lines are not changed,
+and the file from before is kept next to it as `config.yml.bak-<date>`. Two
+settings are left for you to add, because they change items: `format-on-join` and `tooltip-borders.styles`.
+
+Text takes `&` colour codes, and `&#RRGGBB` for any other colour.
+
 ### `config.yml` highlights
 
 ```yaml

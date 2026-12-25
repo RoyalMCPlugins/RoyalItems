@@ -1,6 +1,6 @@
 package com.mystipixel.royalitems;
 
-import org.bukkit.ChatColor;
+import com.mystipixel.royalcommon.text.Colors;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -48,7 +48,7 @@ public final class MessageManager {
      */
     public String get(String key, String... replacements) {
         String raw = messages.getString(key);
-        return raw == null ? "" : fill(ChatColor.translateAlternateColorCodes('&', raw), replacements);
+        return raw == null ? "" : fill(Colors.legacy(raw), replacements);
     }
 
     public void send(CommandSender target, String key, String... replacements) {

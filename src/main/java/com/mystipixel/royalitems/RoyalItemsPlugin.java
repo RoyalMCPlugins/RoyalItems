@@ -1,5 +1,8 @@
 package com.mystipixel.royalitems;
 
+import com.mystipixel.royalcommon.config.MissingKeys;
+import com.mystipixel.royalcommon.config.ConfigFile;
+import com.mystipixel.royalcommon.config.BadYamlException;
 import org.bstats.bukkit.Metrics;
 import org.bstats.charts.SimplePie;
 import org.bstats.charts.SingleLineChart;
@@ -42,6 +45,7 @@ public final class RoyalItemsPlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        addNewSettings();
         copyDefaultItems();
         service = new FormattedItemService(this);
         int skipped = service.reloadSkippingInvalid();
@@ -65,6 +69,19 @@ public final class RoyalItemsPlugin extends JavaPlugin {
         }
 
         getLogger().info("RoyalItems enabled: " + service.all().size() + " formatted item(s).");
+    }
+
+    // format-on-join and the border styles ship filled in, but do nothing on a server without the line
+    private void addNewSettings() {
+        ConfigFile file = ConfigFile.of(this, "config.yml").build();
+        try {
+            file.load();
+        } catch (BadYamlException broken) {
+            return;     // configProblem() has checked it already
+        }
+        if (MissingKeys.in(file).leaveOut("format-on-join", "tooltip-borders.styles").applyAndLog()) {
+            reloadConfig();
+        }
     }
 
     @Override
