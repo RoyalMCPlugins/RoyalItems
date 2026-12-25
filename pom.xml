@@ -26,9 +26,19 @@
             <id>codemc</id>
             <url>https://repo.codemc.io/repository/maven-public/</url>
         </repository>
+        <repository>
+            <id>royal-common</id>
+            <url>https://raw.githubusercontent.com/RoyalMCPlugins/royal-common/maven</url>
+        </repository>
     </repositories>
 
     <dependencies>
+        <!-- Shared code for the Royal plugins; shaded and relocated into the jar. -->
+        <dependency>
+            <groupId>com.github.joogiebear</groupId>
+            <artifactId>royal-common</artifactId>
+            <version>2026.52.1</version>
+        </dependency>
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-core</artifactId>
@@ -99,6 +109,10 @@
                         <configuration>
                             <createDependencyReducedPom>false</createDependencyReducedPom>
                             <relocations>
+                                <relocation>
+                                    <pattern>com.mystipixel.royalcommon</pattern>
+                                    <shadedPattern>com.mystipixel.royalitems.libs.royalcommon</shadedPattern>
+                                </relocation>
                                 <relocation>
                                     <pattern>org.bstats</pattern>
                                     <shadedPattern>com.mystipixel.royalitems.libs.bstats</shadedPattern>
