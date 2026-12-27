@@ -62,6 +62,10 @@ public final class ItemCommand implements CommandExecutor, TabCompleter {
             return;
         }
         int changed = service.formatInventory(target);
+        if (service.sendsLook()) {
+            messages.send(sender, "formatinv.converted", "count", String.valueOf(changed), "player", target.getName());
+            return;
+        }
         messages.send(sender, "formatinv.done", "count", String.valueOf(changed), "player", target.getName());
     }
 
@@ -97,7 +101,7 @@ public final class ItemCommand implements CommandExecutor, TabCompleter {
         }
         messages.send(sender, "strip.done",
                 "count", String.valueOf(stacks), "players", String.valueOf(targets.size()));
-        if (service.worldEnabled(null)) {
+        if (service.worldEnabled(null) && !service.sendsLook()) {
             messages.send(sender, "strip.still-enabled");
         }
     }
@@ -199,6 +203,10 @@ public final class ItemCommand implements CommandExecutor, TabCompleter {
             String state;
             if (def == null) {
                 state = messages.get("inspect.states.definition-missing");
+            } else if (service.sendsLook() && !service.isFormattedItem(held)) {
+                state = messages.get("inspect.states.shown");
+            } else if (service.sendsLook() && service.byMaterial(held.getType()) == def) {
+                state = messages.get("inspect.states.still-stored");
             } else if (def.material() != held.getType()) {
                 state = messages.get("inspect.states.material-changed", "material", String.valueOf(def.material()));
             } else if (service.isCurrent(held, def)) {

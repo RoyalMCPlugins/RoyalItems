@@ -30,8 +30,12 @@ public final class RoyalItemsPlugin extends JavaPlugin {
 
     // Object, not a PacketEvents type, so this class loads without PacketEvents installed
     private Object tooltipBorders;
+    private Object lookPackets;
+    private Object lookEco;     // nor an eco type
+    private StoredLookConverter converter;
+    private FormatListener listener;
     private org.bukkit.scheduler.BukkitTask inventorySweep;
-    private final java.util.Set<java.util.UUID> borderAudience = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final java.util.Set<java.util.UUID> audience = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     @Override
     public void onEnable() {
@@ -55,12 +59,14 @@ public final class RoyalItemsPlugin extends JavaPlugin {
         }
 
         getServer().getServicesManager().register(FormattedItemService.class, service, this, ServicePriority.Normal);
-        getServer().getPluginManager().registerEvents(new FormatListener(this, service), this);
+        listener = new FormatListener(this, service);
+        getServer().getPluginManager().registerEvents(listener, this);
 
         ItemCommand command = new ItemCommand(this, service, new MessageManager(this));
         getCommand("royalitems").setExecutor(command);
         getCommand("royalitems").setTabCompleter(command);
 
+        setupLook();
         setupTooltipBorders();
         setupInventorySweep();
         setupMetrics();
@@ -104,32 +110,99 @@ public final class RoyalItemsPlugin extends JavaPlugin {
                 tooltipBorders = null;
             }
         }
-        borderAudience.clear();
+        stopLook();
+        audience.clear();
     }
 
-    void updateBorderAudience(org.bukkit.entity.Player player) {
-        updateBorderAudience(player, player.getGameMode());
+    private void stopLook() {
+        if (converter != null) {
+            converter.stop();
+            converter = null;
+        }
+        try {
+            if (lookPackets != null) LookPackets.disable(lookPackets);
+            if (lookEco != null) LookEco.disable(lookEco);
+        } catch (RuntimeException | LinkageError ex) {
+            getLogger().log(Level.WARNING, "Could not stop showing item names and lore", ex);
+        } finally {
+            lookPackets = null;
+            lookEco = null;
+        }
     }
 
-    // Never for creative: the client sends whole stacks back, so a wire-only border would be saved into
+    // look: sent. eco rewrites every outgoing item itself, so with eco installed the look goes through it.
+    // eco leaves out items without data unless its config says otherwise, and PacketEvents covers those.
+    private void setupLook() {
+        if (!service.sendsLook() || !service.worldEnabled(null)) {
+            return;
+        }
+        boolean bareThroughEco = false;
+        if (getServer().getPluginManager().isPluginEnabled("eco")) {
+            try {
+                lookEco = LookEco.enable(service, audience::contains);
+                bareThroughEco = LookEco.showsBareItems();
+            } catch (RuntimeException | LinkageError ex) {
+                getLogger().log(Level.WARNING, "Could not show item names and lore through eco. Is it up to date?", ex);
+            }
+        }
+        if (getServer().getPluginManager().isPluginEnabled("packetevents")) {
+            try {
+                lookPackets = LookPackets.enable(service, audience::contains, lookEco != null);
+            } catch (RuntimeException | LinkageError ex) {
+                getLogger().log(Level.WARNING, "Could not show item names and lore through PacketEvents", ex);
+            }
+        }
+        if (lookPackets == null && !bareThroughEco) {
+            // never falls back to storing: that would mix dressed and plain stacks in every farm
+            getLogger().severe("look: sent has nothing to show item names and lore with, so players see "
+                    + (lookEco == null ? "vanilla items" : "most items as vanilla") + ". Install PacketEvents "
+                    + "(https://modrinth.com/plugin/packetevents)"
+                    + (lookEco == null ? "." : ", or set display-without-meta: true in plugins/eco/config.yml.")
+                    + " Nothing is stored on items meanwhile.");
+        } else {
+            getLogger().info("Item names and lore are shown through "
+                    + (lookEco == null ? "PacketEvents" : lookPackets == null ? "eco" : "eco and PacketEvents")
+                    + "; nothing is stored on items.");
+        }
+        for (org.bukkit.entity.Player player : getServer().getOnlinePlayers()) updateAudience(player);
+        converter = new StoredLookConverter(this, service, listener::cleanEntity);
+        converter.start();
+    }
+
+    void convertChunk(org.bukkit.Chunk chunk) {
+        if (converter != null) {
+            converter.add(chunk);
+        }
+    }
+
+    private void resend(org.bukkit.entity.Player player) {
+        if (lookEco != null) LookEco.forgetShown();
+        player.updateInventory();
+    }
+
+    void updateAudience(org.bukkit.entity.Player player) {
+        updateAudience(player, player.getGameMode());
+    }
+
+    // Never for creative: the client sends whole stacks back, so a wire-only look or border would be saved into
     // the real item. On a change, re-send the inventory a tick later, once the new state has applied.
-    void updateBorderAudience(org.bukkit.entity.Player player, org.bukkit.GameMode mode) {
+    void updateAudience(org.bukkit.entity.Player player, org.bukkit.GameMode mode) {
         boolean show = mode != org.bukkit.GameMode.CREATIVE && service.worldEnabled(player.getWorld());
-        boolean changed = show ? borderAudience.add(player.getUniqueId())
-                : borderAudience.remove(player.getUniqueId());
-        if (changed && tooltipBorders != null) {
+        boolean changed = show ? audience.add(player.getUniqueId())
+                : audience.remove(player.getUniqueId());
+        if (changed && (tooltipBorders != null || lookPackets != null || lookEco != null)) {
             getServer().getScheduler().runTask(this, () -> {
-                if (player.isOnline()) player.updateInventory();
+                if (player.isOnline()) resend(player);
             });
         }
     }
 
-    void removeBorderAudience(org.bukkit.entity.Player player) {
-        borderAudience.remove(player.getUniqueId());
+    void removeFromAudience(org.bukkit.entity.Player player) {
+        audience.remove(player.getUniqueId());
     }
 
-    // TooltipBorderListener is the only class that references PacketEvents; keep it that way so a
-    // missing PacketEvents skips this step instead of failing to load the plugin.
+    // Only ItemPacketListener and its subclasses reference PacketEvents; keep it that way so a missing
+    // PacketEvents skips this step instead of failing to load the plugin.
     private void setupTooltipBorders() {
         if (!service.worldEnabled(null)) {
             return;
@@ -144,10 +217,10 @@ public final class RoyalItemsPlugin extends JavaPlugin {
                     + "(https://modrinth.com/plugin/packetevents) to extend them to every item.");
             return;
         }
-        for (org.bukkit.entity.Player player : getServer().getOnlinePlayers()) updateBorderAudience(player);
+        for (org.bukkit.entity.Player player : getServer().getOnlinePlayers()) updateAudience(player);
         try {
             tooltipBorders = TooltipBorderListener.enable(settings.styles(), List.copyOf(settings.context()),
-                    settings.debug(), getLogger(), borderAudience::contains);
+                    settings.debug(), getLogger(), audience::contains);
         } catch (RuntimeException | LinkageError ex) {
             getLogger().log(Level.WARNING, "PacketEvents borders unavailable; item formatting remains active", ex);
             return;
@@ -197,6 +270,7 @@ public final class RoyalItemsPlugin extends JavaPlugin {
             throw new IllegalArgumentException(problem);
         }
         String previousConfig = getConfig().saveToString();
+        boolean wasSent = service.sendsLook();
         reloadConfig();
         try {
             service.reload();
@@ -209,14 +283,19 @@ public final class RoyalItemsPlugin extends JavaPlugin {
             throw ex;
         }
         stopRuntimeTasks();
+        setupLook();
         setupTooltipBorders();
         setupInventorySweep();
         // Bring online players' dressed items up to date now, one player per tick, rather than on their
         // next container close: until then plugins comparing against the new dressing skip them.
+        // After a switch back to look: stored their items are bare, so they are dressed as on join.
+        boolean dressAll = wasSent && !service.sendsLook() && service.formatOnJoin();
         long delay = 1;
         for (org.bukkit.entity.Player player : getServer().getOnlinePlayers()) {
             getServer().getScheduler().runTaskLater(this, () -> {
-                if (player.isOnline() && service.refreshInventory(player) == 0) player.updateInventory();
+                if (!player.isOnline()) return;
+                int changed = dressAll ? service.formatInventory(player) : service.refreshInventory(player);
+                if (changed == 0) resend(player);
             }, delay++);
         }
     }

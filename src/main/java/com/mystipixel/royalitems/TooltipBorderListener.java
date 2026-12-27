@@ -3,19 +3,11 @@ package com.mystipixel.royalitems;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
-import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.protocol.component.ComponentTypes;
 import com.github.retrooper.packetevents.protocol.component.builtin.item.ItemLore;
 import com.github.retrooper.packetevents.protocol.component.builtin.item.ItemTooltipStyle;
 import com.github.retrooper.packetevents.protocol.item.ItemStack;
-import com.github.retrooper.packetevents.protocol.packettype.PacketType;
-import com.github.retrooper.packetevents.protocol.recipe.data.MerchantOffer;
 import com.github.retrooper.packetevents.resources.ResourceLocation;
-import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerMerchantOffers;
-import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetCursorItem;
-import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetPlayerInventory;
-import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetSlot;
-import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWindowItems;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 
@@ -28,26 +20,24 @@ import java.util.Optional;
 import java.util.Set;
 
 // Stamps a rarity tooltip_style onto outgoing item packets only; the stored item is never changed.
-// The only class that references PacketEvents, so it loads only when PacketEvents is present.
-public final class TooltipBorderListener extends PacketListenerAbstract {
+// References PacketEvents, so it may only be loaded when that is present.
+public final class TooltipBorderListener extends ItemPacketListener {
 
     private final Map<String, ResourceLocation> styleByRarity; // UPPER-CASE rarity word -> border location
     private final Set<String> contextKeywords;                 // UPPER-CASE words that qualify an in-line rarity
     private final PlainTextComponentSerializer plain = PlainTextComponentSerializer.plainText();
     private final boolean debug;
     private final java.util.logging.Logger log;
-    private final java.util.function.Predicate<java.util.UUID> audience;
     private int debugDumps = 0; // cap the per-item lore dump so a busy server can't be flooded
 
     public TooltipBorderListener(Map<String, ResourceLocation> styleByRarity, Set<String> contextKeywords,
                                  boolean debug, java.util.logging.Logger log,
                                  java.util.function.Predicate<java.util.UUID> audience) {
-        super(PacketListenerPriority.LOW);
+        super(PacketListenerPriority.LOW, audience);
         this.styleByRarity = styleByRarity;
         this.contextKeywords = contextKeywords;
         this.debug = debug;
         this.log = log;
-        this.audience = audience;
     }
 
     // rawStyles: rarity token -> "namespace:id". Returns Object so callers never touch a PacketEvents type.
@@ -74,65 +64,7 @@ public final class TooltipBorderListener extends PacketListenerAbstract {
     }
 
     @Override
-    public void onPacketSend(PacketSendEvent event) {
-        if (event.getUser() == null || event.getUser().getUUID() == null
-                || !audience.test(event.getUser().getUUID())) return;
-        if (event.getPacketType() == PacketType.Play.Server.SET_SLOT) {
-            WrapperPlayServerSetSlot packet = new WrapperPlayServerSetSlot(event);
-            ItemStack item = packet.getItem();
-            if (apply(item)) {
-                packet.setItem(item);
-                event.markForReEncode(true);
-            }
-        } else if (event.getPacketType() == PacketType.Play.Server.WINDOW_ITEMS) {
-            WrapperPlayServerWindowItems packet = new WrapperPlayServerWindowItems(event);
-            boolean changed = false;
-            List<ItemStack> items = packet.getItems();
-            for (ItemStack item : items) {
-                changed |= apply(item);
-            }
-            Optional<ItemStack> carried = packet.getCarriedItem();
-            if (carried.isPresent() && apply(carried.get())) {
-                packet.setCarriedItem(carried.get());
-                changed = true;
-            }
-            if (changed) {
-                packet.setItems(items);
-                event.markForReEncode(true);
-            }
-        } else if (event.getPacketType() == PacketType.Play.Server.SET_CURSOR_ITEM) {
-            WrapperPlayServerSetCursorItem packet = new WrapperPlayServerSetCursorItem(event);
-            ItemStack item = packet.getStack();
-            if (apply(item)) {
-                packet.setStack(item);
-                event.markForReEncode(true);
-            }
-        } else if (event.getPacketType() == PacketType.Play.Server.SET_PLAYER_INVENTORY) {
-            WrapperPlayServerSetPlayerInventory packet = new WrapperPlayServerSetPlayerInventory(event);
-            ItemStack item = packet.getStack();
-            if (apply(item)) {
-                packet.setStack(item);
-                event.markForReEncode(true);
-            }
-        } else if (event.getPacketType() == PacketType.Play.Server.MERCHANT_OFFERS) {
-            // only what the trade gives: the costs are matching rules, not items
-            WrapperPlayServerMerchantOffers packet = new WrapperPlayServerMerchantOffers(event);
-            boolean changed = false;
-            for (MerchantOffer offer : packet.getMerchantOffers()) {
-                ItemStack output = offer.getOutputItem();
-                if (apply(output)) {
-                    offer.setOutputItem(output);
-                    changed = true;
-                }
-            }
-            if (changed) {
-                event.markForReEncode(true);
-            }
-        }
-    }
-
-    // mutates item in place
-    private boolean apply(ItemStack item) {
+    boolean apply(ItemStack item) {
         if (item == null || item.isEmpty()) {
             return false;
         }
