@@ -1,358 +1,43 @@
 # RoyalItems
 
-**Give every vanilla item a name, lore, rarity, and identity — without turning it into a custom item.**
+Gives ordinary vanilla items a name, lore and a rarity, without turning them into custom items. Items keep their material, damage and enchantments.
 
-RoyalItems dresses ordinary Minecraft items (coal, a diamond sword, a raw cod) with the polished look
-players expect from a SkyBlock-style server — a coloured name, descriptive lore, a rarity tier, a
-rarity-coloured tooltip border — while **keeping the exact same `Material`**. A dressed diamond sword
-keeps its vanilla material, damage, enchantments and other state. Material-based recipes and shops
-can accept dressed items; integrations using exact metadata matching need explicit support. The intended changes are what the player *sees* (lore and border) and
-what a plugin can *read* (a persistent-data identity).
+- A full list of vanilla items is included, and every entry can be changed.
+- The look can be stored on items or only shown to players.
+- Items with their own name, lore or plugin data are left alone.
+- Names appear in each player's own language.
+- Other plugins can ask which item, rarity or fuel something is.
 
-Built against **Paper 26.2 build 123**, requiring Java 25. Config-driven, and designed to run alongside
-custom-item plugins like EcoItems — it never touches an item that already has an identity.
+## Requirements
 
----
+Paper 26.2 or newer and Java 25. PacketEvents is needed for `look: sent` and for borders on other plugins' items.
 
-## Why it's different
+## Documentation
 
-| | Plain vanilla | A custom-item plugin | **RoyalItems** |
-|---|---|---|---|
-| Has lore / rarity | ❌ | ✅ | ✅ |
-| Still the same Material | ✅ | ❌ (usually a re-skin) | ✅ |
-| Works in material-based recipes/shops | ✅ | ⚠️ depends | ✅; exact metadata matching needs integration |
-| Readable identity for other plugins | ❌ | ✅ | ✅ (PDC `item_id` / `fuel_id`) |
+https://royalmcplugins.github.io/plugins/royalitems/
 
-**The one rule to understand:** *identity lives in the item's persistent data (PDC); lore is only
-visual.* Nothing in RoyalItems — or any plugin reading it — should ever parse lore for logic. Ask the
-PDC instead.
+Setup, item entries, commands and what works with it. Coming from an older version? Read [UPGRADING.md](UPGRADING.md) too.
 
----
-
-## Features
-
-- **A full generated catalog** — every dressable vanilla item ships pre-classified into eight by-type
-  files, regenerable any time with `/royalitems export`. Hand-tuned items live in `0-overrides.yml`,
-  which always wins.
-- **Schema-v2 entries** — the entry key alone is enough: `rarity` + `category` drive the auto-generated
-  name, lore footer and border. Override any field only where you need to.
-- **Universal rarity tooltip borders** — a coloured border around the whole tooltip of *any* item on
-  the server (eco gear, vanilla drops, bazaar purchases), applied on the outgoing packet from the
-  item's own rarity line. Needs [PacketEvents](https://modrinth.com/plugin/packetevents); degrades
-  gracefully to RoyalItems-dressed items without it.
-- **Names in the player's language** — an entry without a `name:` uses the game's own translated name
-  inside the rarity colour (an entry whose rarity colour is a gradient shows the English name).
-- **Event-driven dressing** — items format the instant they are created or acquired: mined, mob drops,
-  harvest, craft (the crafting preview included), smith, chest loot, furnace output, pickup, and whenever a container closes (which is
-  when bought/traded items land). No polling; an optional sweep exists only as a backstop.
-- **Fully vanilla items, if you want them** — with `look: sent` nothing is stored on items at all; players
-  are only shown the name, lore and border. See [Showing the look without storing it](#showing-the-look-without-storing-it).
-- **Self-healing lore** — dressing stamps a definition hash into the item; when you edit a definition,
-  existing items refresh through the same events, keeping enchants, damage and player-edited names/lore intact.
-- **Safe reloads** — malformed item YAML leaves the previous catalog active. Reload also restarts
-  tooltip listeners and inventory sweeps with the new settings.
-- **Rule engine safety net** — `rules.yml` catches anything the catalog missed (or a future Minecraft
-  version added) so nothing ships bare.
-- **Developer API** — other plugins read a drop's identity through the Bukkit ServicesManager.
-
----
-
-## Installation
-
-1. Drop `RoyalItems.jar` into `plugins/` (and PacketEvents, for universal borders or `look: sent`).
-2. Start the server once — it generates `config.yml`, `messages.yml`, `rarities.yml`, `rules.yml`, and `items/`.
-3. Edit to taste and run `/royalitems reload`.
-
----
-
-## Configuration
-
-```
-plugins/RoyalItems/
-├── config.yml       master switch, disabled worlds, join/sweep options, auto lore, tooltip borders
-├── messages.yml     /royalitems chat output
-├── rarities.yml     the rarity ladder (Common → Mythic) + per-rarity tooltip styles
-├── rules.yml        the safety-net rule for anything the catalog misses
-└── items/           the catalog (scanned recursively; explicit items always beat rules)
-    ├── 0-overrides.yml   hand-tuned items — sorts first, so its ids always win
-    ├── armor.yml         generated by-type files (regenerate with /royalitems export)
-    ├── building.yml
-    ├── decoration.yml
-    ├── food.yml
-    ├── materials.yml
-    ├── redstone.yml
-    ├── tools.yml
-    └── weapons.yml
-```
-
-New settings are added to `config.yml` at startup after an update, with their comments. Your own lines are not changed,
-and the file from before is kept next to it as `config.yml.bak-<date>`. Two
-settings are left for you to add, because they change items: `format-on-join` and `tooltip-borders.styles`.
-
-Text takes `&` colour codes, and `&#RRGGBB` for any other colour.
-
-### `config.yml` highlights
-
-```yaml
-enabled: true              # master switch
-disabled-worlds: []        # worlds RoyalItems ignores (by name, case-insensitive)
-look: stored               # sent shows names and lore to players without storing them on items
-format-on-join: true       # dress a player's whole inventory when they join
-format-sweep-seconds: 0    # optional periodic backstop; 0 (off) is right for almost everyone
-dress-enchanted: false     # true also dresses loot that appears already enchanted
-removed-items: keep        # strip turns items back to plain once their entry is gone
-
-tooltip-borders:           # the universal packet-level borders — see the file's comments
-  enabled: false
-  resource-pack-ready: false
-  include-custom-items: false
-  context-keywords: [TIER, RARITY, ROYAL]
-  styles:
-    COMMON: royalitems:common
-    # ... one entry per rarity, naming a sprite in your resource pack
-```
-
-### `items/*.yml` — schema v2
-
-The key is the `item_id` **and** (upper-cased) the default material. Everything else is optional:
-
-```yaml
-formatted-items:
-  ender_pearl:                    # -> Material ENDER_PEARL, auto name, auto footer
-    rarity: uncommon
-    category: Combat Item
-
-  coal:                           # a hand-tuned entry (0-overrides.yml)
-    rarity: common
-    category: Minion Fuel
-    fuel: coal                    # shorthand for a fuel_id identity tag
-    lore:
-      - "&7Minion Fuel &8(+5% speed, 30min)"
-      - ""
-      - "&f&lCOMMON"
-```
-
-With no `lore:` the footer auto-fills from `auto-lore` in `config.yml`: by default `&8<category>`, a blank
-line, and the rarity display, with `Collection Item` as the category when an entry has none. With no
-`name:` the item keeps its vanilla name, translated by each player's client, in the rarity colour (an entry whose
-key is not its material's name is named after the key). An entry with no settings at all is written `coal: {}`. `tags:` adds any further
-identity values, `material:` overrides the material, `tooltip-style:` overrides the border.
-
-### Regenerating the catalog
-
-`/royalitems export` writes a fresh, complete classification of every dressable vanilla item to
-`catalog-export/` — review the files, then move them into `items/`. Ids owned by `0-overrides.yml` are
-skipped so the export never fights your hand-tuned entries.
-
-The default files are only written when the `items/` folder does not exist, so a file you delete stays
-deleted.
-
----
-
-## When items get dressed
-
-Every supported plain item dresses the moment it is created or acquired: **mined**, **mob drops**,
-**harvest**, **craft**, **smith**, **chest loot**, **furnace/blast furnace/smoker output**,
-**picked up off the ground**, **when any container closes** (a bazaar, a trade, a chest — the moment
-bought or withdrawn items land), and **on join** when `format-on-join` is on.
-
-The name is stored as the item's own name (`item_name`), not as a custom name, so vanilla never treats a
-dressed item as renamed.
-
-An item that is already dressed is never re-formatted — but if the definition it was dressed with has
-changed since, the same events **refresh** it in place: plugin-owned name, lore, tags and border update;
-player-edited names/lore, enchants, damage and container contents survive. Removed identity tags are
-removed from old stacks too. Config edits therefore reach old items through
-normal play, with no sweep and no command.
-
-Items are never clobbered: anything with a custom name, lore, enchants (unless `dress-enchanted` is on), another plugin's persistent
-data, a custom item name/model, or state-as-identity meta (potions, books, heads, banners …) is left as it is.
-First-time dressing copies the original stack, preserving shulker contents, tool damage, compass
-targets, charged projectiles and other metadata.
+For developers: [FormattedItemService](https://royalmcplugins.github.io/plugins/royalitems/#for-developers) and [all plugin APIs](https://royalmcplugins.github.io/developers/).
 
 ### Showing the look without storing it
 
-By default the name, lore and identity are stored on the item. That gives a dressed stack different data
-from a plain one, so coal straight from a farm doesn't merge with the coal in a chest, and a hopper sorter
-with a dressed filter item refuses plain ones. With
+Read [Stored or only shown](https://royalmcplugins.github.io/plugins/royalitems/#stored-or-only-shown) before you switch to `look: sent`, and [Works with](https://royalmcplugins.github.io/plugins/royalitems/#works-with) for EcoShop.
 
-```yaml
-look: sent
+## Download
+
+https://github.com/RoyalMCPlugins/RoyalItems/releases
+
+## Building
+
+Needs JDK 25 and Maven.
+
+```bash
+mvn clean verify
 ```
 
-items stay completely vanilla on the server, and players are shown the name, lore and border on top. Stacks,
-sorters, crafters, trades and shops then work as they do without RoyalItems.
-
-**What it needs.** [PacketEvents](https://modrinth.com/plugin/packetevents). If you run eco, RoyalItems shows
-the look through eco's item display together with EcoEnchants and the rest; keep PacketEvents next to it for
-items without any data, such as plain coal. With eco alone, set `display-without-meta: true` in
-`plugins/eco/config.yml` instead. If neither is there, items look vanilla and the console says so; RoyalItems
-never goes back to storing by itself.
-
-**What happens to items that are already dressed.** They turn vanilla by themselves: a player's inventory and
-ender chest on join, items on the ground and in frames, and containers as their chunks load, hopper sorters
-included. Items in a shulker box that is itself an item, in a chest or an inventory, follow when the box is
-placed and opened. A disc in a jukebox or a book on a shelf follows when it is taken out. Names and lore a player or
-another plugin added stay. Containers inside another plugin's storage
-(backpacks, auctions, vaults) follow when the items reach a player.
-
-Take a backup before you switch a server with worlds you care about, because going back to `stored` is not a
-full undo. Plain items are dressed again on join and as they are used, but items that are enchanted or were
-renamed in an anvil by then stay vanilla (`dress-enchanted: true` covers the enchanted ones).
-
-**Which items show it.** Every vanilla item that has an entry and that nobody made their own: no lore, model or
-plugin data, no name other than one typed in an anvil. Enchanted items show it too, whatever `dress-enchanted`
-says. An entry that borrows a material (`material:`) which already has an entry is a custom item: it only
-exists through `/royalitems give` or the API and stays stored.
-
-**What to know first**
-
-- Creative players see vanilla items: their client sends whole items back, so a shown name would become real.
-- Chat hovers, death messages, the recipe book and other places that aren't an item in a slot show the vanilla name.
-- A menu that adds its own lines to a copy of a real item, such as an auction listing, shows only those lines,
-  unless the plugin asks for the look with `shown(stack)` (see below).
-- Plugins that read `item_id`, `fuel_id` or `rarity` from the item's data find nothing on standard items. The
-  service still answers.
-
-### Upgrading from 0.1
-
-Older items lack the ownership stamps needed to distinguish default presentation from player edits.
-Their existing names, lore and borders are preserved during migration, while identity tags are
-reconciled. Subsequent definition changes update fields that match the adopted baseline. Older
-presentation that differs from that baseline remains untouched; no player rename is guessed away.
-The migration adds metadata, so old and newly generated stacks may need a formatting pass before
-they can stack. Existing decoration is not stripped when automatic formatting is disabled; see below.
-
-### Taking the dress off
-
-Set `enabled: false`, reload, then run `/royalitems strip all` (add `--dry-run` to only count). It turns the
-dressed items in the inventory, ender chest, cursor and crafting grid of online players back into plain vanilla items; names and
-lore a player or another plugin added stay. Items in chests, and players who are offline, are not reached.
-
----
-
-## Commands & permissions
-
-| Command | Permission | Description |
-|---|---|---|
-| `/royalitems give <player> <id> [amount]` | `royalitems.give` | Give a formatted item |
-| `/royalitems reload` | `royalitems.reload` | Reload all config |
-| `/royalitems inspect` (or `info`) | `royalitems.admin` | Everything about the held item: identity, dress state, and the border verdict with its reasoning |
-| `/royalitems export` | `royalitems.admin` | Regenerate the vanilla catalog into `catalog-export/` |
-| `/royalitems formatinv <player>` | `royalitems.formatinv` | Dress items a player already owns |
-| `/royalitems strip <player\|all> [--dry-run]` | `royalitems.strip` | Turn dressed items back into plain ones |
-
-Aliases: `/ritems`, `/rit`. `royalitems.admin` (default: op) grants the rest.
-
----
-
-## Text formatting
-
-Any name or lore line is rendered as **MiniMessage** if it contains a tag (`<red>`, `<#ff00ff>`,
-`<gradient:...>`), otherwise as legacy **`&`** codes. Both are always rendered non-italic, so items read
-cleanly. Mix freely across lines.
-
-```yaml
-name: "<gradient:#f7971e:#ffd200>%name%</gradient>"
-lore:
-  - "&7A legendary blade."
-```
-
----
-
-## Developer API
-
-RoyalItems registers a `FormattedItemService` on the Bukkit **ServicesManager**. Identity is stored in
-persistent data, so a formatted coal is still `Material.COAL` *and* reads as `item_id: coal`.
-
-```java
-RegisteredServiceProvider<FormattedItemService> rsp =
-        Bukkit.getServicesManager().getRegistration(FormattedItemService.class);
-if (rsp != null) {
-    FormattedItemService items = rsp.getProvider();
-
-    boolean formatted = items.isFormattedItem(stack);
-    String id   = items.getItemId(stack);   // "coal", or null
-    String fuel = items.getFuelId(stack);   // "coal", or null
-    String rarity = items.getRarity(stack); // "common", or null
-    boolean plain = items.isPlain(stack);   // vanilla apart from our dressing
-    ItemStack bare = items.strip(stack);    // a copy without our dressing
-    ItemStack dressed = items.format("coal", 16);
-    ItemStack maybe   = items.formatIfSupported(vanillaStack);
-    ItemStack inWorld = items.formatIfSupported(vanillaStack, player.getWorld());
-    ItemStack icon = items.shown(stack);    // a copy as players see it, for a menu
-}
-```
-
-With `look: sent` standard items carry no data. `getItemId`, `getFuelId` and `getRarity` answer from the
-catalog, `isFormattedItem` is only true for stacks that still have the look stored, `format` and
-`formatIfSupported` return vanilla stacks, and `isPlain` is unchanged. Reading the data directly finds nothing,
-so ask the service. Use `shown` before you add lore to a copy of a player's item for a menu: with lore of its
-own an item is no longer given the look. Only show that copy, never hand it out.
-
-A plugin that must tell "just a coal" from a custom item should ask `isPlain(stack)`: it is true for an
-undressed vanilla item and for one dressed by any version of its definition, also while RoyalItems is
-disabled in the config. A catalog item that only borrows a material (`material:` in its entry) is not plain.
-
-**Soft dependency (no compile-time link):** read the PDC directly, or look up the service by class name
-via reflection (with `look: sent` only the service knows the identity) — the identity keys are `NamespacedKey(royalitems, "item_id")`, `…"rarity"`, `…"fuel_id"`, etc. Add
-`RoyalItems` to your `softdepend` so it loads first.
-
-Automatic formatting respects `enabled`. Pass the world to the overload above to also respect
-`disabled-worlds`; the original overload has no world context. `format(id, amount)` is an explicit
-administrative factory and remains available while automatic formatting is off. All formatting and
-reload APIs are for the server thread. The RoyalMinions companion change passes the recipient's world.
-
-Because a formatted item keeps its `Material`, a plugin that already matches by material (a minion fuel
-slot, a shop price, a recipe ingredient) accepts it **with no changes** — the PDC identity is there when
-you want stricter matching.
-
----
-
-## Compatibility
-
-- **Vanilla:** formatted items keep their `Material` and existing state. Verify any recipe, trade or
-  shop that compares full item metadata, and material-changing transformations, on your server.
-- **EcoItems / custom-item plugins:** RoyalItems never dresses an item that already has a name, lore,
-  enchant, or another plugin's persistent data — so custom items on a shared base material are left
-  untouched. The tooltip borders, meanwhile, cover eco gear too: they read each item's own rarity line
-  on the wire and never modify the stored item.
-- **EcoShop:** by default it only buys items whose name and lore match exactly (`shop-items.sell-strict-match`),
-  so with `look: stored` it refuses dressed items. Use `look: sent`, or set `sell-strict-match: false` in
-  EcoShop's config. EcoShop then goes by the material alone, so check that it doesn't buy custom items on
-  the same material.
-- **Stacking:** a formatted item does not stack with a plain vanilla one of the same kind (different
-  data). For tools and armour this is irrelevant (they never stacked). For resources, RoyalItems
-  formats at every entry point precisely so stacks stay whole. Hoppers, crafters and farms that never meet a
-  player still handle plain items; `look: sent` avoids the difference altogether.
-
----
-
-## Build and validation
-
-Use JDK 25 and Maven: `mvn -B verify`. The tests cover formatting preservation, ownership refresh,
-legacy migration, settings, reload lifecycle and rarity detection using Bukkit doubles. They do not
-replace a staging-server test with your installed plugins and resource pack. See `UPGRADING.md`.
-
----
+The jar is `target/royalitems-<version>.jar`.
 
 ## License
 
-© joogiebear. All rights reserved.
-
-## Normal tooltips by default (2026.37.0)
-
-Vanilla drops and minion output get names, lore and rarity text without a resource pack. Custom
-backgrounds are disabled unless both `tooltip-borders.enabled` and `tooltip-borders.resource-pack-ready`
-are explicitly true. The latter must only be enabled after supplying and loading matching sprites.
-No tooltip pack is bundled. Existing configurations without this new flag are safe by default.
-
-On the next join, pickup, container close or `formatinv`, previously stamped RoyalItems styles are
-removed while lore and names remain. Legacy unstamped styles are only removed for RoyalItems-owned
-items using one of the six old `royalitems:` defaults. Foreign styles and EcoItems lore are preserved.
-Automatic formatting must be enabled in that world for this cleanup to run.
-
-EcoItems uses its own rarity system. Cross-plugin packet borders additionally require
-`tooltip-borders.include-custom-items: true` and PacketEvents; this is off by default.
-
-Builds now use `year.week.minor`, including the embedded version and jar filename.
+MIT, see [LICENSE](LICENSE).
