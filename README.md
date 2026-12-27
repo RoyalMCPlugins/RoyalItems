@@ -317,6 +317,10 @@ you want stricter matching.
   enchant, or another plugin's persistent data — so custom items on a shared base material are left
   untouched. The tooltip borders, meanwhile, cover eco gear too: they read each item's own rarity line
   on the wire and never modify the stored item.
+- **EcoShop:** by default it only buys items whose name and lore match exactly (`shop-items.sell-strict-match`),
+  so with `look: stored` it refuses dressed items. Use `look: sent`, or set `sell-strict-match: false` in
+  EcoShop's config. EcoShop then goes by the material alone, so check that it doesn't buy custom items on
+  the same material.
 - **Stacking:** a formatted item does not stack with a plain vanilla one of the same kind (different
   data). For tools and armour this is irrelevant (they never stacked). For resources, RoyalItems
   formats at every entry point precisely so stacks stay whole. Hoppers, crafters and farms that never meet a
