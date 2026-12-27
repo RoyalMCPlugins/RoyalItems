@@ -1,4 +1,4 @@
-# Next release: `look: sent`
+# RoyalItems 2026.52.2: `look: sent`
 
 A new setting in `config.yml`, `look`, decides where names, lore and rarity live. An update adds
 `look: stored`, which is how it has always worked, so nothing changes until you edit it.
