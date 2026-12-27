@@ -11,6 +11,17 @@ enabled: true
 # Worlds where RoyalItems does nothing (by name, case-insensitive).
 disabled-worlds: []
 
+# Where an item's name, lore and rarity live.
+#   stored : on the item. A dressed stack and a plain one from a hopper, crafter or farm don't merge until
+#            a player takes them, and a hopper sorter with a dressed filter refuses plain items.
+#   sent   : only in what players see. Items stay fully vanilla, so stacks, sorters and other plugins' shops
+#            work as without RoyalItems. Needs PacketEvents (https://modrinth.com/plugin/packetevents), also
+#            next to eco. With eco alone, set display-without-meta: true in plugins/eco/config.yml.
+# After switching to sent, dressed items turn vanilla by themselves as chunks load and players join. Going
+# back to stored dresses plain items again, but not ones that were enchanted or renamed by then.
+# Players in creative mode see vanilla items with sent. See the README before you switch.
+look: stored
+
 # Dress a player's inventory when they join, so lore/rarity edits reach items they
 # already hold. Custom items are never touched. /royalitems formatinv <player> does
 # the same on demand.
@@ -28,6 +39,7 @@ auto-lore:
 # Dress vanilla items that already carry enchantments when a player gets them (End city loot, fishing,
 # villager gear, mob drops). Off, only items that were plain when they appeared are dressed. Items with a
 # name, lore, model or another plugin's data are never touched either way.
+# With look: sent every enchanted vanilla item shows its name and lore.
 dress-enchanted: false
 
 # What happens to items already dressed whose entry you removed and that no rule covers.

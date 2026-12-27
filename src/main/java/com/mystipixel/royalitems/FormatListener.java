@@ -64,7 +64,7 @@ public final class FormatListener implements Listener {
     @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
         ItemStack placed = event.getItemInHand().clone();
-        if (service.getItemId(placed) == null) {
+        if (!service.isFormattedItem(placed)) {
             return;
         }
         org.bukkit.block.Block block = event.getBlockPlaced();
@@ -117,6 +117,32 @@ public final class FormatListener implements Listener {
         }
     }
 
+    // MONITOR: a chest a protection plugin keeps closed isn't touched
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
+    public void onInventoryOpen(org.bukkit.event.inventory.InventoryOpenEvent event) {
+        org.bukkit.inventory.Inventory top = event.getInventory();
+        // a plugin's menu has no place in the world
+        if (service.sendsLook() && top.getLocation() != null && !(top.getHolder(false) instanceof Player)
+                && service.worldEnabled(event.getPlayer().getWorld())) {
+            service.convert(top);
+        }
+    }
+
+    @EventHandler
+    public void onChunkLoad(org.bukkit.event.world.ChunkLoadEvent event) {
+        plugin.convertChunk(event.getChunk());
+    }
+
+    // the client sends whole items in creative, and right after switching it still holds what it was shown
+    @EventHandler(priority = org.bukkit.event.EventPriority.LOWEST, ignoreCancelled = true)
+    public void onCreative(org.bukkit.event.inventory.InventoryCreativeEvent event) {
+        ItemStack stack = event.getCursor();
+        ItemStack bare = service.withoutShownLook(stack);
+        if (bare != stack) {
+            event.setCursor(bare);
+        }
+    }
+
     private void clearOurNameNextTick(org.bukkit.entity.Entity entity) {
         if (!service.worldEnabled(entity.getWorld())) {
             return;
@@ -130,11 +156,19 @@ public final class FormatListener implements Listener {
     void cleanEntity(org.bukkit.entity.Entity entity) {
         if (entity instanceof org.bukkit.entity.ItemFrame frame) {
             ItemStack framed = frame.getItem();
-            if (service.getItemId(framed) != null) {
+            if (service.isFormattedItem(framed)) {
                 ItemStack refreshed = service.formatIfSupported(framed);
                 if (refreshed != framed) frame.setItem(refreshed, false);
             }
             return;
+        }
+        if (service.sendsLook()) {
+            if (entity instanceof Item dropped) {
+                dress(dropped);
+            } else if (entity instanceof org.bukkit.entity.Vehicle
+                    && entity instanceof org.bukkit.inventory.InventoryHolder holder) {
+                StoredLookConverter.convert(service, holder);
+            }
         }
         // Only what an item can create. An always-visible name was set by a plugin (a hologram, a shop
         // label that shows an item's name): placing an item never makes the name visible.
@@ -270,7 +304,7 @@ public final class FormatListener implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        plugin.updateBorderAudience(event.getPlayer());
+        plugin.updateAudience(event.getPlayer());
         if (!service.worldEnabled(event.getPlayer().getWorld())) {
             return;
         }
@@ -285,17 +319,17 @@ public final class FormatListener implements Listener {
 
     @EventHandler
     public void onWorldChange(org.bukkit.event.player.PlayerChangedWorldEvent event) {
-        plugin.updateBorderAudience(event.getPlayer());
+        plugin.updateAudience(event.getPlayer());
     }
 
     @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
     public void onGameModeChange(org.bukkit.event.player.PlayerGameModeChangeEvent event) {
-        plugin.updateBorderAudience(event.getPlayer(), event.getNewGameMode());
+        plugin.updateAudience(event.getPlayer(), event.getNewGameMode());
     }
 
     @EventHandler
     public void onQuit(org.bukkit.event.player.PlayerQuitEvent event) {
-        plugin.removeBorderAudience(event.getPlayer());
+        plugin.removeFromAudience(event.getPlayer());
     }
 
     private void replaceIn(List<ItemStack> items) {

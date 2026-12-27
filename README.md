@@ -45,6 +45,8 @@ PDC instead.
 - **Event-driven dressing** — items format the instant they are created or acquired: mined, mob drops,
   harvest, craft (the crafting preview included), smith, chest loot, furnace output, pickup, and whenever a container closes (which is
   when bought/traded items land). No polling; an optional sweep exists only as a backstop.
+- **Fully vanilla items, if you want them** — with `look: sent` nothing is stored on items at all; players
+  are only shown the name, lore and border. See [Showing the look without storing it](#showing-the-look-without-storing-it).
 - **Self-healing lore** — dressing stamps a definition hash into the item; when you edit a definition,
   existing items refresh through the same events, keeping enchants, damage and player-edited names/lore intact.
 - **Safe reloads** — malformed item YAML leaves the previous catalog active. Reload also restarts
@@ -57,7 +59,7 @@ PDC instead.
 
 ## Installation
 
-1. Drop `RoyalItems.jar` into `plugins/` (and PacketEvents, for universal borders).
+1. Drop `RoyalItems.jar` into `plugins/` (and PacketEvents, for universal borders or `look: sent`).
 2. Start the server once — it generates `config.yml`, `messages.yml`, `rarities.yml`, `rules.yml`, and `items/`.
 3. Edit to taste and run `/royalitems reload`.
 
@@ -94,6 +96,7 @@ Text takes `&` colour codes, and `&#RRGGBB` for any other colour.
 ```yaml
 enabled: true              # master switch
 disabled-worlds: []        # worlds RoyalItems ignores (by name, case-insensitive)
+look: stored               # sent shows names and lore to players without storing them on items
 format-on-join: true       # dress a player's whole inventory when they join
 format-sweep-seconds: 0    # optional periodic backstop; 0 (off) is right for almost everyone
 dress-enchanted: false     # true also dresses loot that appears already enchanted
@@ -167,6 +170,49 @@ data, a custom item name/model, or state-as-identity meta (potions, books, heads
 First-time dressing copies the original stack, preserving shulker contents, tool damage, compass
 targets, charged projectiles and other metadata.
 
+### Showing the look without storing it
+
+By default the name, lore and identity are stored on the item. That gives a dressed stack different data
+from a plain one, so coal straight from a farm doesn't merge with the coal in a chest, and a hopper sorter
+with a dressed filter item refuses plain ones. With
+
+```yaml
+look: sent
+```
+
+items stay completely vanilla on the server, and players are shown the name, lore and border on top. Stacks,
+sorters, crafters, trades and shops then work as they do without RoyalItems.
+
+**What it needs.** [PacketEvents](https://modrinth.com/plugin/packetevents). If you run eco, RoyalItems shows
+the look through eco's item display together with EcoEnchants and the rest; keep PacketEvents next to it for
+items without any data, such as plain coal. With eco alone, set `display-without-meta: true` in
+`plugins/eco/config.yml` instead. If neither is there, items look vanilla and the console says so; RoyalItems
+never goes back to storing by itself.
+
+**What happens to items that are already dressed.** They turn vanilla by themselves: a player's inventory and
+ender chest on join, items on the ground and in frames, and containers as their chunks load, hopper sorters
+included. A disc in a jukebox or a book on a shelf follows when it is taken out. Names and lore a player or
+another plugin added stay. Containers inside another plugin's storage
+(backpacks, auctions, vaults) follow when the items reach a player.
+
+Take a backup before you switch a server with worlds you care about, because going back to `stored` is not a
+full undo. Plain items are dressed again on join and as they are used, but items that are enchanted or were
+renamed in an anvil by then stay vanilla (`dress-enchanted: true` covers the enchanted ones).
+
+**Which items show it.** Every vanilla item that has an entry and that nobody made their own: no lore, model or
+plugin data, no name other than one typed in an anvil. Enchanted items show it too, whatever `dress-enchanted`
+says. An entry that borrows a material (`material:`) which already has an entry is a custom item: it only
+exists through `/royalitems give` or the API and stays stored.
+
+**What to know first**
+
+- Creative players see vanilla items: their client sends whole items back, so a shown name would become real.
+- Chat hovers, death messages, the recipe book and other places that aren't an item in a slot show the vanilla name.
+- A menu that adds its own lines to a copy of a real item, such as an auction listing, shows only those lines,
+  unless the plugin asks for the look with `shown(stack)` (see below).
+- Plugins that read `item_id`, `fuel_id` or `rarity` from the item's data find nothing on standard items. The
+  service still answers.
+
 ### Upgrading from 0.1
 
 Older items lack the ownership stamps needed to distinguish default presentation from player edits.
@@ -233,15 +279,22 @@ if (rsp != null) {
     ItemStack dressed = items.format("coal", 16);
     ItemStack maybe   = items.formatIfSupported(vanillaStack);
     ItemStack inWorld = items.formatIfSupported(vanillaStack, player.getWorld());
+    ItemStack icon = items.shown(stack);    // a copy as players see it, for a menu
 }
 ```
+
+With `look: sent` standard items carry no data. `getItemId`, `getFuelId` and `getRarity` answer from the
+catalog, `isFormattedItem` is only true for stacks that still have the look stored, `format` and
+`formatIfSupported` return vanilla stacks, and `isPlain` is unchanged. Reading the data directly finds nothing,
+so ask the service. Use `shown` before you add lore to a copy of a player's item for a menu: with lore of its
+own an item is no longer given the look. Only show that copy, never hand it out.
 
 A plugin that must tell "just a coal" from a custom item should ask `isPlain(stack)`: it is true for an
 undressed vanilla item and for one dressed by any version of its definition, also while RoyalItems is
 disabled in the config. A catalog item that only borrows a material (`material:` in its entry) is not plain.
 
 **Soft dependency (no compile-time link):** read the PDC directly, or look up the service by class name
-via reflection — the identity keys are `NamespacedKey(royalitems, "item_id")`, `…"rarity"`, `…"fuel_id"`, etc. Add
+via reflection (with `look: sent` only the service knows the identity) — the identity keys are `NamespacedKey(royalitems, "item_id")`, `…"rarity"`, `…"fuel_id"`, etc. Add
 `RoyalItems` to your `softdepend` so it loads first.
 
 Automatic formatting respects `enabled`. Pass the world to the overload above to also respect
@@ -265,7 +318,8 @@ you want stricter matching.
   on the wire and never modify the stored item.
 - **Stacking:** a formatted item does not stack with a plain vanilla one of the same kind (different
   data). For tools and armour this is irrelevant (they never stacked). For resources, RoyalItems
-  formats at every entry point precisely so stacks stay whole.
+  formats at every entry point precisely so stacks stay whole. Hoppers, crafters and farms that never meet a
+  player still handle plain items; `look: sent` avoids the difference altogether.
 
 ---
 

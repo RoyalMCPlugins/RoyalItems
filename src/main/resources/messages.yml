@@ -14,6 +14,8 @@ give:
 formatinv:
   usage: "&7Usage: /royalitems formatinv <player>"
   done: "&aDressed %count% stack(s) in %player%'s inventory."
+  # with look: sent in config.yml
+  converted: "&aTurned %count% stack(s) of %player% back into vanilla items. Names and lore are only shown."
 
 # Takes our name, lore, border and tags off again, in the inventory and ender chest of online players.
 strip:
@@ -47,6 +49,9 @@ inspect:
     definition-missing: "&edressed, but its definition no longer exists; see removed-items in config.yml"
     material-changed: "&edressed as %material%, which it no longer is; redressed on the next pickup, container close or craft"
     up-to-date: "&adressed, up to date"
+    # with look: sent in config.yml
+    shown: "&avanilla item; its name and lore are only shown"
+    still-stored: "&edressed before look: sent; turns into the vanilla item on the next pickup, container close or craft"
     outdated: "&edressed with an older definition; refreshes on the next pickup, container close or craft"
     supported: "&aplain and supported; dresses as '%id%' on the next pickup, container close or craft"
     # %reason% is one of the reasons below
