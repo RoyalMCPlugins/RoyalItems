@@ -1,4 +1,19 @@
-# Next release: names move to item_name
+# Next release: `look: sent`
+
+A new setting in `config.yml`, `look`, decides where names, lore and rarity live. An update adds
+`look: stored`, which is how it has always worked, so nothing changes until you edit it.
+
+With `look: sent` items stay fully vanilla on the server and the look is only sent to players. Stacks from
+farms, hoppers and crafters merge, hopper sorters accept them, and other plugins see ordinary items. It needs
+PacketEvents, also next to eco, or eco alone with `display-without-meta: true` in `plugins/eco/config.yml`.
+
+Items that are already dressed turn vanilla by themselves as chunks load and players join. Make a backup
+first and read "Showing the look without storing it" in the README: it lists what looks different, such as
+creative mode, chat hovers and menus that add their own lore.
+
+For plugin developers: `FormattedItemService.shown(stack)` returns a copy as players see it, for menu icons.
+
+# RoyalItems 2026.52.0: names move to item_name
 
 RoyalItems now writes its name to the item's own name (the `item_name` component) instead of a
 custom name. To vanilla a custom name means "renamed by a player", so it caused:
