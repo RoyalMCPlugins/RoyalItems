@@ -191,7 +191,8 @@ never goes back to storing by itself.
 
 **What happens to items that are already dressed.** They turn vanilla by themselves: a player's inventory and
 ender chest on join, items on the ground and in frames, and containers as their chunks load, hopper sorters
-included. A disc in a jukebox or a book on a shelf follows when it is taken out. Names and lore a player or
+included. Items in a shulker box that is itself an item, in a chest or an inventory, follow when the box is
+placed and opened. A disc in a jukebox or a book on a shelf follows when it is taken out. Names and lore a player or
 another plugin added stay. Containers inside another plugin's storage
 (backpacks, auctions, vaults) follow when the items reach a player.
 
