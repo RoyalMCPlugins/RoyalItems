@@ -3,6 +3,7 @@ package com.mystipixel.royalitems;
 import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.bukkit.block.BlockState;
+import org.bukkit.block.Container;
 import org.bukkit.entity.Entity;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.loot.Lootable;
@@ -76,8 +77,9 @@ final class StoredLookConverter {
             // an unloaded chunk is queued again when it loads
             if (world != null && world.isChunkLoaded(spot.x(), spot.z())) {
                 for (BlockState state : world.getChunkAt(spot.x(), spot.z()).getTileEntities(false)) {
-                    if (state instanceof InventoryHolder holder) {
-                        convert(service, holder);
+                    // not jukeboxes or shelves: setting their item starts the disc or changes their signal
+                    if (state instanceof Container container) {
+                        convert(service, container);
                     }
                 }
             }

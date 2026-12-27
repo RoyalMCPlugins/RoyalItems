@@ -84,7 +84,7 @@ public final class FormattedItemService {
     private boolean formatOnJoin;
     private boolean dressEnchanted;
     private boolean stripRemoved;
-    private boolean sent;       // the look is only shown to players, never stored
+    private volatile boolean sent;  // the look is only shown to players, never stored
     // material key ("coal") -> its look; empty unless it is sent. Replaced as a whole, read from any thread
     private volatile Map<String, Look> looks = Map.of();
     private List<String> autoLore = List.of();
@@ -227,6 +227,9 @@ public final class FormattedItemService {
     private Map<String, Look> buildLooks() {
         Map<String, Look> built = new HashMap<>();
         for (FormattedItemDefinition def : byMaterial.values()) {
+            if (!isDressable(def.material())) {
+                continue;   // an entry for potions or enchanted books, which are never dressed
+            }
             Rendered look = rendered.computeIfAbsent(def, FormattedItemService::render);
             String style = customTooltipStyles && def.tooltipStyle() != null && !def.tooltipStyle().isBlank()
                     ? Key.key(def.tooltipStyle()).asString() : null;
@@ -658,11 +661,12 @@ public final class FormattedItemService {
      */
     public ItemStack shown(ItemStack stack) {
         if (!sent) {
-            return formatIfSupported(stack);
+            ItemStack formatted = formatIfSupported(stack);
+            return formatted == stack && stack != null ? stack.clone() : formatted;
         }
         Look look = lookFor(stack);
         if (look == null) {
-            return stack;
+            return stack == null ? null : stack.clone();
         }
         ItemStack copy = stack.clone();
         ItemMeta meta = copy.getItemMeta();
@@ -810,8 +814,9 @@ public final class FormattedItemService {
         if (def == null && !stripRemoved) {
             return stack;
         }
-        return def != null && isSpecial(def) && def.material() == stack.getType()
-                ? refreshIfStale(stack, id) : undress(stack);
+        // refreshed first: that recognises the lore of versions which didn't note what they wrote
+        ItemStack current = refreshIfStale(stack, id);
+        return def != null && isSpecial(def) && def.material() == stack.getType() ? current : strip(current);
     }
 
     // an entry that drops of its material don't use: super_coal next to coal

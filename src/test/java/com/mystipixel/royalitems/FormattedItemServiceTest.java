@@ -633,6 +633,20 @@ class FormattedItemServiceTest {
         ItemStack shown = service.shown(coal.stack);
         assertEquals(1, shown.getItemMeta().lore().size());
         assertNull(coal.lore);
+        StackState custom = new StackState(Material.COAL, ItemMeta.class);
+        custom.lore = List.of(Component.text("Theirs"));
+        assertNotSame(custom.stack, service.shown(custom.stack));   // a menu adds its lines to it
+        assertNull(service.shown(null));
+    }
+
+    @Test void aStackFromTheFirstVersionLosesItsLoreToo() throws Exception {
+        define(Material.COAL, "Coal", List.of("COMMON"), Map.of("fuel_id", "coal"));
+        ItemStack old = service.formatIfSupported(new StackState(Material.COAL, ItemMeta.class).stack);
+        states.get(old).tags.keySet().removeIf(tag -> tag.getKey().startsWith("_ri_"));     // no stamps then
+        sendLook();
+        ItemStack bare = service.formatIfSupported(old);
+        assertTrue(states.get(bare).tags.isEmpty());
+        assertNull(states.get(bare).lore);
     }
 
     @Test void aStoredStackTurnsVanillaOnceTheLookIsSentAndBackAgain() throws Exception {

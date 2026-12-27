@@ -17,7 +17,8 @@ disabled-worlds: []
 #   sent   : only in what players see. Items stay fully vanilla, so stacks, sorters and other plugins' shops
 #            work as without RoyalItems. Needs PacketEvents (https://modrinth.com/plugin/packetevents), also
 #            next to eco. With eco alone, set display-without-meta: true in plugins/eco/config.yml.
-# After switching, dressed items turn vanilla (or back) by themselves as chunks load and players join.
+# After switching to sent, dressed items turn vanilla by themselves as chunks load and players join. Going
+# back to stored dresses plain items again, but not ones that were enchanted or renamed by then.
 # Players in creative mode see vanilla items with sent. See the README before you switch.
 look: stored
 

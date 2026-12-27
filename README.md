@@ -191,14 +191,18 @@ never goes back to storing by itself.
 
 **What happens to items that are already dressed.** They turn vanilla by themselves: a player's inventory and
 ender chest on join, items on the ground and in frames, and containers as their chunks load, hopper sorters
-included. Names and lore a player or another plugin added stay. Containers inside another plugin's storage
-(backpacks, auctions, vaults) follow when the items reach a player. Take a backup before you switch a server
-with worlds you care about. Set it back to `stored` and items are dressed again on join and as they are used.
+included. A disc in a jukebox or a book on a shelf follows when it is taken out. Names and lore a player or
+another plugin added stay. Containers inside another plugin's storage
+(backpacks, auctions, vaults) follow when the items reach a player.
+
+Take a backup before you switch a server with worlds you care about, because going back to `stored` is not a
+full undo. Plain items are dressed again on join and as they are used, but items that are enchanted or were
+renamed in an anvil by then stay vanilla (`dress-enchanted: true` covers the enchanted ones).
 
 **Which items show it.** Every vanilla item that has an entry and that nobody made their own: no lore, model or
 plugin data, no name other than one typed in an anvil. Enchanted items show it too, whatever `dress-enchanted`
-says. An entry that borrows a material (`material:`) is a custom item: it only exists through
-`/royalitems give` or the API and stays stored.
+says. An entry that borrows a material (`material:`) which already has an entry is a custom item: it only
+exists through `/royalitems give` or the API and stays stored.
 
 **What to know first**
 

@@ -9,7 +9,7 @@ PacketEvents, also next to eco, or eco alone with `display-without-meta: true` i
 
 Items that are already dressed turn vanilla by themselves as chunks load and players join. Make a backup
 first and read "Showing the look without storing it" in the README: it lists what looks different, such as
-creative mode, chat hovers and menus that add their own lore.
+creative mode, chat hovers and menus that add their own lore, and what going back to `stored` doesn't restore.
 
 For plugin developers: `FormattedItemService.shown(stack)` returns a copy as players see it, for menu icons.
 
