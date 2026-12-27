@@ -43,7 +43,7 @@ class RuntimeReloadTest {
         when(service.worldEnabled(null)).thenReturn(true);
         when(scheduler.runTaskTimer(eq(plugin), any(Runnable.class), anyLong(), anyLong())).thenReturn(task);
         field("service", service);
-        field("borderAudience", ConcurrentHashMap.newKeySet());
+        field("audience", ConcurrentHashMap.newKeySet());
         doCallRealMethod().when(plugin).reloadFormatting();
         Files.writeString(directory.resolve("config.yml"), "enabled: true\n");
     }
@@ -101,7 +101,7 @@ class RuntimeReloadTest {
 
     @SuppressWarnings("unchecked")
     private java.util.Set<java.util.UUID> audience() throws Exception {
-        var field = RoyalItemsPlugin.class.getDeclaredField("borderAudience");
+        var field = RoyalItemsPlugin.class.getDeclaredField("audience");
         field.setAccessible(true);
         return (java.util.Set<java.util.UUID>) field.get(plugin);
     }
@@ -116,47 +116,47 @@ class RuntimeReloadTest {
     }
 
     @Test void creativePlayersAreNeverShownPacketBorders() throws Exception {
-        doCallRealMethod().when(plugin).updateBorderAudience(any());
-        doCallRealMethod().when(plugin).updateBorderAudience(any(), any());
+        doCallRealMethod().when(plugin).updateAudience(any());
+        doCallRealMethod().when(plugin).updateAudience(any(), any());
         var creative = player(org.bukkit.GameMode.CREATIVE);
         var survival = player(org.bukkit.GameMode.SURVIVAL);
-        plugin.updateBorderAudience(creative);
-        plugin.updateBorderAudience(survival);
+        plugin.updateAudience(creative);
+        plugin.updateAudience(survival);
         assertFalse(audience().contains(creative.getUniqueId()));
         assertTrue(audience().contains(survival.getUniqueId()));
     }
 
     @Test void enteringCreativeResendsACleanInventory() throws Exception {
-        doCallRealMethod().when(plugin).updateBorderAudience(any(), any());
+        doCallRealMethod().when(plugin).updateAudience(any(), any());
         var player = player(org.bukkit.GameMode.SURVIVAL);
-        plugin.updateBorderAudience(player, org.bukkit.GameMode.SURVIVAL);
+        plugin.updateAudience(player, org.bukkit.GameMode.SURVIVAL);
         field("tooltipBorders", new Object());
 
-        plugin.updateBorderAudience(player, org.bukkit.GameMode.CREATIVE);
+        plugin.updateAudience(player, org.bukkit.GameMode.CREATIVE);
         assertFalse(audience().contains(player.getUniqueId()));
         var resend = org.mockito.ArgumentCaptor.forClass(Runnable.class);
         verify(scheduler).runTask(eq(plugin), resend.capture());
         resend.getValue().run();
         verify(player).updateInventory();
 
-        plugin.updateBorderAudience(player, org.bukkit.GameMode.ADVENTURE);   // borders come back
+        plugin.updateAudience(player, org.bukkit.GameMode.ADVENTURE);   // borders come back
         assertTrue(audience().contains(player.getUniqueId()));
-        plugin.updateBorderAudience(player, org.bukkit.GameMode.SURVIVAL);    // no change in audience, no resend
+        plugin.updateAudience(player, org.bukkit.GameMode.SURVIVAL);    // no change in audience, no resend
         verify(scheduler, times(2)).runTask(eq(plugin), any(Runnable.class));
     }
 
     @Test void joiningPlayerIsResentTheirInventoryWithBorders() throws Exception {
-        doCallRealMethod().when(plugin).updateBorderAudience(any(), any());
+        doCallRealMethod().when(plugin).updateAudience(any(), any());
         field("tooltipBorders", new Object());
         var player = player(org.bukkit.GameMode.SURVIVAL);
-        plugin.updateBorderAudience(player, org.bukkit.GameMode.SURVIVAL);
+        plugin.updateAudience(player, org.bukkit.GameMode.SURVIVAL);
         assertTrue(audience().contains(player.getUniqueId()));
         verify(scheduler).runTask(eq(plugin), any(Runnable.class));
     }
 
     @Test void noResendWhileBordersAreOff() throws Exception {
-        doCallRealMethod().when(plugin).updateBorderAudience(any(), any());
-        plugin.updateBorderAudience(player(org.bukkit.GameMode.SURVIVAL), org.bukkit.GameMode.SURVIVAL);
+        doCallRealMethod().when(plugin).updateAudience(any(), any());
+        plugin.updateAudience(player(org.bukkit.GameMode.SURVIVAL), org.bukkit.GameMode.SURVIVAL);
         verify(scheduler, never()).runTask(eq(plugin), any(Runnable.class));
     }
 

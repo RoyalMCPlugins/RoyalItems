@@ -51,7 +51,7 @@ import java.util.logging.Logger;
  *
  * <p>Get it from the ServicesManager: {@code getServicesManager().load(FormattedItemService.class)}.
  *
- * <p>Threading: {@link #getItemId}, {@link #getFuelId} and {@link #getTag} are safe from any thread.
+ * <p>Threading: {@link #getItemId}, {@link #getFuelId}, {@link #getRarity} and {@link #getTag} are safe from any thread.
  * Anything that reads the catalog (formatting, {@link #byId}, {@link #all}) must run on the main thread.
  */
 public final class FormattedItemService {
@@ -84,6 +84,9 @@ public final class FormattedItemService {
     private boolean formatOnJoin;
     private boolean dressEnchanted;
     private boolean stripRemoved;
+    private volatile boolean sent;  // the look is only shown to players, never stored
+    // material key ("coal") -> its look; empty unless it is sent. Replaced as a whole, read from any thread
+    private volatile Map<String, Look> looks = Map.of();
     private List<String> autoLore = List.of();
     private String defaultCategory;
     private final Set<String> disabledWorlds = new HashSet<>();
@@ -149,6 +152,8 @@ public final class FormattedItemService {
         formatOnJoin = next.formatOnJoin;
         dressEnchanted = next.dressEnchanted;
         stripRemoved = next.stripRemoved;
+        sent = next.sent;
+        looks = next.looks;
         return next.skipped;
     }
 
@@ -165,6 +170,7 @@ public final class FormattedItemService {
                 && plugin.getConfig().getBoolean("tooltip-borders.resource-pack-ready", false);
         formatOnJoin = plugin.getConfig().getBoolean("format-on-join", false);
         dressEnchanted = plugin.getConfig().getBoolean("dress-enchanted", false);
+        sent = isSent(plugin.getConfig().getString("look"));
         autoLore = List.copyOf(plugin.getConfig().getStringList("auto-lore.lines"));
         defaultCategory = plugin.getConfig().getString("auto-lore.default-category");
         disabledWorlds.clear();
@@ -199,12 +205,38 @@ public final class FormattedItemService {
             }
         }
 
+        if (sent && globalEnabled) {
+            looks = buildLooks();
+        }
+
         logger.info("Loaded " + byId.size() + " item(s): " + explicit + " defined, " + expanded
                 + " from " + rules.size() + " rule(s), " + rarities.size() + " rarities.");
         if (!unknownRarities.isEmpty()) {
             logger.warning("Unknown rarity " + unknownRarities + ": those items are shown as common. "
                     + "Fix the spelling or define it in rarities.yml.");
         }
+    }
+
+    private boolean isSent(String look) {
+        if (look != null && !look.equalsIgnoreCase("stored") && !look.equalsIgnoreCase("sent")) {
+            logger.warning("look: '" + look + "' in config.yml is neither stored nor sent; using stored.");
+        }
+        return "sent".equalsIgnoreCase(look);
+    }
+
+    private Map<String, Look> buildLooks() {
+        Map<String, Look> built = new HashMap<>();
+        for (FormattedItemDefinition def : byMaterial.values()) {
+            if (!isDressable(def.material())) {
+                continue;   // an entry for potions or enchanted books, which are never dressed
+            }
+            Rendered look = rendered.computeIfAbsent(def, FormattedItemService::render);
+            String style = customTooltipStyles && def.tooltipStyle() != null && !def.tooltipStyle().isBlank()
+                    ? Key.key(def.tooltipStyle()).asString() : null;
+            built.put(def.material().name().toLowerCase(Locale.ROOT),
+                    new Look(look.name(), look.lore(), style, def.tags()));
+        }
+        return Map.copyOf(built);
     }
 
     // Bukkit's config silently drops an entry without settings and a file under a misspelled heading;
@@ -568,21 +600,100 @@ public final class FormattedItemService {
         return formatOnJoin;
     }
 
+    /** Whether our data is stored on {@code stack}. Never true for a vanilla item while the look is only sent. */
     public boolean isFormattedItem(ItemStack stack) {
-        return getItemId(stack) != null;
+        return storedId(stack) != null;
     }
 
+    /** The entry an item belongs to. While the look is only sent, a vanilla item answers with its material's. */
     public String getItemId(ItemStack stack) {
-        return readTag(stack, itemIdKey);
+        return getTag(stack, ITEM_ID);
     }
 
     public String getFuelId(ItemStack stack) {
-        return readTag(stack, key(FUEL_ID));
+        return getTag(stack, FUEL_ID);
     }
 
     /** The rarity id a dressed stack carries ({@code rare}), or null for a stack that isn't ours. */
     public String getRarity(ItemStack stack) {
-        return getItemId(stack) == null ? null : readTag(stack, key(RARITY));
+        return getItemId(stack) == null ? null : getTag(stack, RARITY);
+    }
+
+    // the id on the item itself, which tells a stack we wrote to from one that is only shown with a look
+    private String storedId(ItemStack stack) {
+        return readTag(stack, itemIdKey);
+    }
+
+    /** Whether names and lore are only shown to players ({@code look: sent}) instead of stored on items. */
+    public boolean sendsLook() {
+        return sent;
+    }
+
+    /** What players are shown on {@code stack}, or null when it is shown as it is. Any thread. */
+    Look lookFor(ItemStack stack) {
+        Map<String, Look> current = looks;
+        if (current.isEmpty() || stack == null) {
+            return null;
+        }
+        Look look = current.get(stack.getType().name().toLowerCase(Locale.ROOT));
+        if (look == null || !stack.hasItemMeta()) {
+            return look;
+        }
+        if (!stack.getPersistentDataContainer().isEmpty()) {
+            return null;
+        }
+        ItemMeta meta = stack.getItemMeta();
+        if (meta.hasLore() || meta.hasItemName() || meta.hasItemModel() || meta.hasCustomModelDataComponent()
+                || meta.isHideTooltip() || (meta.hasDisplayName() && !Look.typedByPlayer(meta.displayName()))) {
+            return null;
+        }
+        return isLodestoneCompass(meta) ? new Look(null, look.lore(), look.tooltipStyle(), look.tags()) : look;
+    }
+
+    /** The look of a material by its key ({@code coal}), or null. Any thread. */
+    Look lookOf(String materialKey) {
+        return looks.get(materialKey);
+    }
+
+    /**
+     * A copy of {@code stack} as players see it, for a menu that shows a real item and adds lines of its own.
+     * For display only: never hand it out.
+     */
+    public ItemStack shown(ItemStack stack) {
+        if (!sent) {
+            ItemStack formatted = formatIfSupported(stack);
+            return formatted == stack && stack != null ? stack.clone() : formatted;
+        }
+        Look look = lookFor(stack);
+        if (look == null) {
+            return stack == null ? null : stack.clone();
+        }
+        ItemStack copy = stack.clone();
+        ItemMeta meta = copy.getItemMeta();
+        if (look.name() != null) meta.itemName(look.name());
+        meta.lore(look.lore());
+        if (look.tooltipStyle() != null) meta.setTooltipStyle(NamespacedKey.fromString(look.tooltipStyle()));
+        copy.setItemMeta(meta);
+        return copy;
+    }
+
+    /**
+     * {@code stack} without a look that was only meant for the screen, or {@code stack} itself. A creative
+     * client sends whole items back, and one that has just switched still holds what it was shown.
+     */
+    public ItemStack withoutShownLook(ItemStack stack) {
+        if (readTag(stack, key(Look.SHOWN_TAG)) == null) {
+            return stack;
+        }
+        // a look is only put on an item without a name, lore or style of its own in these places
+        ItemStack copy = stack.clone();
+        ItemMeta meta = copy.getItemMeta();
+        meta.itemName(null);
+        meta.lore(null);
+        meta.setTooltipStyle(null);
+        meta.getPersistentDataContainer().remove(key(Look.SHOWN_TAG));
+        copy.setItemMeta(meta);
+        return copy;
     }
 
     /**
@@ -595,7 +706,7 @@ public final class FormattedItemService {
         if (stack == null || stack.getType().isAir()) {
             return false;
         }
-        String id = getItemId(stack);
+        String id = storedId(stack);
         if (id != null && !id.equals(stack.getType().name().toLowerCase(Locale.ROOT))) {
             FormattedItemDefinition standard = byMaterial.get(stack.getType());
             if (standard == null || !standard.id().equals(id)) {
@@ -608,12 +719,17 @@ public final class FormattedItemService {
 
     /** {@code stack} without our name, lore, border and tags, or {@code stack} itself if it isn't ours. */
     public ItemStack strip(ItemStack stack) {
-        return getItemId(stack) == null ? stack : undress(stack);
+        return storedId(stack) == null ? stack : undress(stack);
     }
 
     /** Read any identity tag by name, or null if absent. */
     public String getTag(ItemStack stack, String tag) {
-        return readTag(stack, key(tag));
+        String stored = readTag(stack, key(tag));
+        if (stored != null || !sent || storedId(stack) != null) {
+            return stored;
+        }
+        Look look = lookFor(stack);
+        return look == null ? null : look.tags().get(tag);
     }
 
     private String readTag(ItemStack stack, NamespacedKey k) {
@@ -633,6 +749,9 @@ public final class FormattedItemService {
         if (template == null) {
             return null;
         }
+        if (sent && !isSpecial(byId.get(id.toLowerCase(Locale.ROOT)))) {
+            return new ItemStack(template.getType(), Math.max(1, amount));
+        }
         ItemStack copy = template.clone();
         copy.setAmount(Math.max(1, amount));
         return copy;
@@ -642,12 +761,19 @@ public final class FormattedItemService {
      * A formatted copy of {@code stack} if its material is supported and it is a plain vanilla item,
      * otherwise {@code stack} unchanged. Items with a name, lore, enchants or another plugin's data are
      * never touched. Items already ours are refreshed if their definition changed. Amount is preserved.
+     *
+     * <p>While the look is only sent, this is the other way round: a stack that has it stored comes back as
+     * the vanilla item, and a vanilla item comes back unchanged.
      */
     public ItemStack formatIfSupported(ItemStack stack) {
         if (!globalEnabled || stack == null || stack.getType().isAir()) {
             return stack;
         }
-        String ourId = getItemId(stack);
+        if (sent) {
+            return unstore(stack);
+        }
+        stack = withoutShownLook(stack);
+        String ourId = storedId(stack);
         if (ourId != null) {
             return refreshIfStale(stack, ourId);
         }
@@ -672,6 +798,30 @@ public final class FormattedItemService {
     /** Automatic formatting for integrations with world context. The legacy overload checks the master switch. */
     public ItemStack formatIfSupported(ItemStack stack, World world) {
         return worldEnabled(world) ? formatIfSupported(stack) : stack;
+    }
+
+    // The vanilla item behind a stack we once dressed. An entry that borrows a material has nothing to show
+    // it by, so it stays stored; a stack whose entry was removed follows removed-items.
+    private ItemStack unstore(ItemStack stack) {
+        String id = storedId(stack);
+        if (id == null) {
+            ItemStack seen = withoutShownLook(stack);
+            FormattedItemDefinition def = seen == stack ? byMaterial.get(stack.getType()) : null;
+            ItemStack healed = def == null ? null : withoutOrphanName(stack, def);
+            return healed == null ? seen : healed;
+        }
+        FormattedItemDefinition def = byId.get(id);
+        if (def == null && !stripRemoved) {
+            return stack;
+        }
+        // refreshed first: that recognises the lore of versions which didn't note what they wrote
+        ItemStack current = refreshIfStale(stack, id);
+        return def != null && isSpecial(def) && def.material() == stack.getType() ? current : strip(current);
+    }
+
+    // an entry that drops of its material don't use: super_coal next to coal
+    private boolean isSpecial(FormattedItemDefinition def) {
+        return byMaterial.get(def.material()) != def;
     }
 
     // Rewrites only the fields the definition owns, on the existing meta, so anvil enchants and damage
@@ -769,7 +919,10 @@ public final class FormattedItemService {
         if (result == null || result.getType().isAir()) {
             return result;
         }
-        String id = getItemId(result);
+        if (sent) {
+            return formatIfSupported(result);
+        }
+        String id = storedId(result);
         FormattedItemDefinition def = id == null ? null : byId.get(id);
         if (def == null || def.material() != result.getType()
                 || ITEM_NAME_STORE.equals(readTag(result, key(STORE_STAMP)))) {
@@ -784,7 +937,7 @@ public final class FormattedItemService {
      * block's drop would carry it as a plain, undressable custom name.
      */
     public boolean wroteName(ItemStack stack, Component name) {
-        if (stack == null || name == null || getItemId(stack) == null) {
+        if (stack == null || name == null || storedId(stack) == null) {
             return false;
         }
         String stamp = readTag(stack, key(NAME_STAMP));
@@ -971,7 +1124,13 @@ public final class FormattedItemService {
     /** Dress every supported plain item in a player's inventory; returns how many stacks changed. */
     public int formatInventory(Player player) {
         if (!player.isOnline() || !worldEnabled(player.getWorld())) return 0;
-        return rewrite(player.getInventory(), this::formatIfSupported, false);
+        return rewrite(player.getInventory(), this::formatIfSupported, false)
+                + (sent ? convert(player.getEnderChest()) : 0);
+    }
+
+    /** Brings every stack in {@code inventory} to the current way of storing; returns how many changed. */
+    int convert(org.bukkit.inventory.Inventory inventory) {
+        return rewrite(inventory, this::formatIfSupported, false);
     }
 
     /**
@@ -1026,7 +1185,8 @@ public final class FormattedItemService {
     public int refreshInventory(Player player) {
         if (!player.isOnline() || !worldEnabled(player.getWorld())) return 0;
         return rewrite(player.getInventory(),
-                stack -> getItemId(stack) == null ? stack : formatIfSupported(stack), false);
+                stack -> storedId(stack) == null ? stack : formatIfSupported(stack), false)
+                + (sent ? convert(player.getEnderChest()) : 0);
     }
 
     private boolean looksCustom(ItemStack stack) {
@@ -1080,6 +1240,13 @@ public final class FormattedItemService {
         ItemMeta meta = stack.getItemMeta();
         if (hasDynamicState(meta)) {
             return SkipReason.VANILLA_STATE;
+        }
+        if (sent) {
+            if (lookFor(stack) != null) return null;
+            if (!meta.getPersistentDataContainer().isEmpty()) return SkipReason.PLUGIN_DATA;
+            if (meta.hasLore()) return SkipReason.HAS_LORE;
+            return meta.hasDisplayName() && !Look.typedByPlayer(meta.displayName())
+                    ? SkipReason.CUSTOM_NAME : SkipReason.CUSTOM_ITEM_NAME;
         }
         if (meta.hasDisplayName()) {
             return SkipReason.CUSTOM_NAME;

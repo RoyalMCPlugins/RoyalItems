@@ -607,6 +607,115 @@ class FormattedItemServiceTest {
         assertSame(banner.stack, service.formatIfSupported(banner.stack));
     }
 
+    // look: sent with coal as a standard entry and super_coal borrowing its material
+    private void sendLook() throws Exception {
+        flag("sent");
+        Material coal = testMaterial(Material.COAL);
+        var name = Component.text("Coal", net.kyori.adventure.text.format.NamedTextColor.WHITE);
+        var looks = FormattedItemService.class.getDeclaredField("looks");
+        looks.setAccessible(true);
+        looks.set(service, Map.of("coal", new Look(name, List.of(Component.text("COMMON")), null,
+                Map.of("item_id", "coal", "fuel_id", "coal", "rarity", "common"))));
+        this.<Map<String, FormattedItemDefinition>>field("byId").put("super_coal",
+                new FormattedItemDefinition("super_coal", coal, "Super Coal", List.of(), Map.of("item_id", "super_coal"), null));
+    }
+
+    @Test void aSentLookIsShownButNotStored() throws Exception {
+        define(Material.COAL, "Coal", List.of("COMMON"), Map.of("fuel_id", "coal"));
+        sendLook();
+        StackState coal = new StackState(Material.COAL, ItemMeta.class);
+        assertSame(coal.stack, service.formatIfSupported(coal.stack));
+        assertFalse(service.isFormattedItem(coal.stack));
+        assertEquals("coal", service.getItemId(coal.stack));
+        assertEquals("coal", service.getFuelId(coal.stack));
+        assertEquals("common", service.getRarity(coal.stack));
+        assertSame(coal.stack, service.strip(coal.stack));
+        ItemStack shown = service.shown(coal.stack);
+        assertEquals(1, shown.getItemMeta().lore().size());
+        assertNull(coal.lore);
+        StackState custom = new StackState(Material.COAL, ItemMeta.class);
+        custom.lore = List.of(Component.text("Theirs"));
+        assertNotSame(custom.stack, service.shown(custom.stack));   // a menu adds its lines to it
+        assertNull(service.shown(null));
+    }
+
+    @Test void aStackFromTheFirstVersionLosesItsLoreToo() throws Exception {
+        define(Material.COAL, "Coal", List.of("COMMON"), Map.of("fuel_id", "coal"));
+        ItemStack old = service.formatIfSupported(new StackState(Material.COAL, ItemMeta.class).stack);
+        states.get(old).tags.keySet().removeIf(tag -> tag.getKey().startsWith("_ri_"));     // no stamps then
+        sendLook();
+        ItemStack bare = service.formatIfSupported(old);
+        assertTrue(states.get(bare).tags.isEmpty());
+        assertNull(states.get(bare).lore);
+    }
+
+    @Test void aStoredStackTurnsVanillaOnceTheLookIsSentAndBackAgain() throws Exception {
+        define(Material.COAL, "Coal", List.of("COMMON"), Map.of("fuel_id", "coal"));
+        ItemStack dressed = service.formatIfSupported(new StackState(Material.COAL, ItemMeta.class).stack);
+        states.get(dressed).name = Component.text("Lucky");
+        sendLook();
+        ItemStack bare = service.formatIfSupported(dressed);
+        assertTrue(states.get(bare).tags.isEmpty());
+        assertNull(states.get(bare).lore);
+        assertNull(states.get(bare).itemName);
+        assertEquals(Component.text("Lucky"), states.get(bare).name);
+        assertSame(bare, service.formatIfSupported(bare));
+        states.get(bare).name = null;
+        var sent = FormattedItemService.class.getDeclaredField("sent");
+        sent.setAccessible(true);
+        sent.set(service, false);
+        assertTrue(service.isFormattedItem(service.formatIfSupported(bare)));
+    }
+
+    @Test void anEntryThatBorrowsAMaterialStaysStored() throws Exception {
+        define(Material.COAL, "Coal", List.of("COMMON"), Map.of());
+        sendLook();
+        StackState special = new StackState(Material.COAL, ItemMeta.class);
+        special.tags.put(new NamespacedKey("royalitems", "item_id"), "super_coal");
+        assertEquals("super_coal", service.getItemId(service.formatIfSupported(special.stack)));
+        assertNull(service.lookFor(special.stack));
+    }
+
+    @Test void onlyVanillaItemsGetALook() throws Exception {
+        define(Material.COAL, "Coal", List.of("COMMON"), Map.of());
+        sendLook();
+        StackState item = new StackState(Material.COAL, ItemMeta.class);
+        assertNotNull(service.lookFor(item.stack));
+        item.name = Component.text("Lucky");                                    // an anvil
+        assertNotNull(service.lookFor(item.stack));
+        for (Component button : List.of(Component.empty(), Component.text(" "),
+                Component.text("Next page", net.kyori.adventure.text.format.NamedTextColor.GREEN))) {
+            item.name = button;
+            assertNull(service.lookFor(item.stack), button.toString());
+        }
+        item.name = null;
+        item.lore = List.of(Component.text("Price"));
+        assertNull(service.lookFor(item.stack));
+        item.lore = null;
+        item.tags.put(new NamespacedKey("other", "id"), "x");
+        assertNull(service.lookFor(item.stack));
+        item.tags.clear();
+        when(item.meta.isHideTooltip()).thenReturn(true);
+        assertNull(service.lookFor(item.stack));
+    }
+
+    @Test void aLookSavedByACreativeClientIsTakenOffAgain() throws Exception {
+        define(Material.COAL, "Coal", List.of("COMMON"), Map.of());
+        for (boolean sent : new boolean[]{true, false}) {
+            if (sent) sendLook();
+            StackState saved = new StackState(Material.COAL, ItemMeta.class);
+            saved.tags.put(new NamespacedKey("royalitems", Look.SHOWN_TAG), "1");
+            saved.itemName = Component.text("Coal");
+            saved.lore = List.of(Component.text("COMMON"));
+            saved.name = Component.text("Lucky");
+            ItemStack bare = service.withoutShownLook(saved.stack);
+            assertTrue(states.get(bare).tags.isEmpty());
+            assertNull(states.get(bare).lore);
+            assertNull(states.get(bare).itemName);
+            assertEquals(Component.text("Lucky"), states.get(bare).name);
+        }
+    }
+
     private <T> T field(String name, Class<T> type) throws Exception {
         return type.cast(this.<Object>field(name));
     }
