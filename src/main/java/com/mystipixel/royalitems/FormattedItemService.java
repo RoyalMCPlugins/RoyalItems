@@ -554,7 +554,7 @@ public final class FormattedItemService {
         }
         ItemMeta meta = stack.getItemMeta();
         if (meta.hasLore() || meta.hasItemName() || meta.hasItemModel() || meta.hasCustomModelDataComponent()
-                || meta.isHideTooltip() || (meta.hasDisplayName() && !Look.typedByPlayer(meta.displayName()))) {
+                || meta.getTooltipStyle() != null || meta.isHideTooltip() || (meta.hasDisplayName() && !Look.typedByPlayer(meta.displayName()))) {
             return null;
         }
         return isLodestoneCompass(meta) ? new Look(null, look.lore(), look.tooltipStyle(), look.tags()) : look;
@@ -742,7 +742,8 @@ public final class FormattedItemService {
         }
         String last = plain(lore.getLast()).toUpperCase(Locale.ROOT);
         return lore.stream().allMatch(line -> styledByUs(line) || plain(line).isEmpty())
-                && rarities.values().stream().anyMatch(r -> last.contains(plain(text(r.display())).toUpperCase(Locale.ROOT)));
+                && rarities.values().stream().map(r -> plain(text(r.display())).toUpperCase(Locale.ROOT))
+                .anyMatch(rarity -> !rarity.isBlank() && last.contains(rarity));
     }
 
     // without a stamp only the six borders the first versions shipped are safe to call ours
@@ -755,7 +756,7 @@ public final class FormattedItemService {
     // block entity took the name and gave it back on the drop (boats, minecarts, armor stands, shulker
     // boxes, items dressed before 2026.52). Returns a copy without that name, or null if it isn't one.
     private ItemStack withoutOrphanName(ItemStack stack, FormattedItemDefinition def) {
-        ItemMeta meta = stack.getItemMeta();
+        ItemMeta meta = stack.hasItemMeta() ? stack.getItemMeta() : null;
         if (meta == null || !meta.hasDisplayName()) {
             return null;
         }
@@ -852,8 +853,8 @@ public final class FormattedItemService {
             return true;
         }
         ItemMeta meta = stack.getItemMeta();
-        return meta.hasDisplayName() || meta.hasLore() || meta.hasItemName() || meta.hasCustomModelDataComponent()
-                || hasDynamicState(meta);
+        return meta.hasDisplayName() || meta.hasLore() || meta.hasItemName() || meta.hasItemModel()
+                || meta.hasCustomModelDataComponent() || hasDynamicState(meta);
     }
 
     // Items whose vanilla name or state is their identity; left alone, even by a catch-all rule.

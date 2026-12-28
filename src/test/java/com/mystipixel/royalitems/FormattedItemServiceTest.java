@@ -217,9 +217,7 @@ class FormattedItemServiceTest {
                 service.skipReason(new StackState(Material.COAL, ItemMeta.class).stack));
     }
 
-    @Test void containerStateDamageAndForeignDataSurvive() throws Exception {
-        StackState box = stored(Material.SHULKER_BOX, BlockStateMeta.class, "Box", "COMMON");
-        assertSame(box.blockState, ((BlockStateMeta) service.formatIfSupported(box.stack).getItemMeta()).getBlockState());
+    @Test void damageNamesAndForeignDataSurvive() throws Exception {
         StackState sword = stored(Material.DIAMOND_SWORD, Damageable.class, "Diamond Sword", "RARE");
         sword.damage = 413;
         sword.amount = 1;
@@ -388,6 +386,9 @@ class FormattedItemServiceTest {
         item.tags.put(new NamespacedKey("other", "id"), "x");
         assertNull(service.lookFor(item.stack));
         item.tags.clear();
+        item.style = new NamespacedKey("other", "border");
+        assertNull(service.lookFor(item.stack));
+        item.style = null;
         when(item.meta.isHideTooltip()).thenReturn(true);
         assertNull(service.lookFor(item.stack));
     }

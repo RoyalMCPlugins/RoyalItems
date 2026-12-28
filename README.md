@@ -3,7 +3,7 @@
 Gives ordinary vanilla items a name, lore and a rarity, without changing the items: players are shown the look, and the server keeps ordinary vanilla items.
 
 - A full list of vanilla items is included, and every entry can be changed.
-- Shows the rarity and category under every vanilla item. Gear names its type, such as **UNCOMMON SWORD**.
+- Shows the rarity and category under vanilla items. Potions, maps, books, heads, banners and fireworks stay as they are. Gear names its type, such as **UNCOMMON SWORD**.
 - Stacks, hopper sorters and other plugins' shops work as they do without RoyalItems.
 - Items with their own name, lore or plugin data are left alone.
 - Names appear in each player's own language.

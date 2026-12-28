@@ -104,7 +104,7 @@ public final class ItemCommand implements CommandExecutor, TabCompleter {
             state = messages.get("inspect.states.not-shown", "reason", skipReason(service.skipReason(held), held));
         }
         messages.send(sender, "inspect.state", "state", state);
-        if (id != null && !plugin.showsTo(player)) {
+        if (id != null && !service.isFormattedItem(held) && !plugin.showsTo(player)) {
             messages.send(sender, "inspect.not-to-you");
         }
         // the border goes by the lore a player sees

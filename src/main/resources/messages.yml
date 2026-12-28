@@ -3,7 +3,7 @@
 # Set a line to "" to hide it.
 
 no-permission: "&cYou don't have permission for that."
-# To admins who join, while there is neither PacketEvents nor eco to show anything with.
+# To admins who join, while nothing can show names and lore: no PacketEvents, and no eco with display-without-meta: true.
 look-hidden: "&e[RoyalItems] Players see plain vanilla items, because nothing here can show names and lore. Install PacketEvents and restart (modrinth.com/plugin/packetevents), or with eco set display-without-meta: true in plugins/eco/config.yml."
 usage: "&7Usage: /%label% <reload|inspect|export>"
 
@@ -42,7 +42,7 @@ inspect:
     plugin-data: "another plugin owns it (it carries plugin data)"
     has-lore: "it already has lore"
     custom-name: "it already has a styled name"
-    custom-item-name: "it already has a custom item name or model, or its tooltip is hidden"
+    custom-item-name: "it already has a custom item name, model or border, or its tooltip is hidden"
   border:
     explicit: "&7Border:   &f%style%&7 (explicit tooltip_style; the packet layer leaves it alone)"
     vanilla: "&7Border:   &evanilla: custom packet borders are not opted in (rarity lore still works)"

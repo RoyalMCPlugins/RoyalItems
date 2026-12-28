@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A vanilla {@link Material} plus its display name, lore and identity tags. The tags (always including
- * {@code item_id}) are the identity; name and lore are display only.
+ * A vanilla {@link Material} plus its display name, lore and tags. The tags (always including
+ * {@code item_id}) are what other plugins ask for.
  */
 public final class FormattedItemDefinition {
 
@@ -15,7 +15,7 @@ public final class FormattedItemDefinition {
     private final Material material;
     private final String displayName;      // legacy '&' string, or null to leave the item's own name
     private final List<String> lore;       // legacy '&' strings
-    private final Map<String, String> tags; // PDC key -> value; always contains "item_id"
+    private final Map<String, String> tags; // tag -> value; always contains "item_id"
     private final String tooltipStyle;     // resource location for a custom tooltip border, or null
     private final String vanillaName;      // the material's English name inside displayName, or null
     private final String translationKey;   // what the client shows in its place, or null
