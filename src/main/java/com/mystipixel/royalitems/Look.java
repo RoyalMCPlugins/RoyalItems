@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * What players are shown on a vanilla item while {@code look} is {@code sent}. Immutable: read from the
+ * What players are shown on a vanilla item. Immutable: read from the
  * network threads.
  *
  * @param tooltipStyle resource location, or null

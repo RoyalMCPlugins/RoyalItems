@@ -3,33 +3,16 @@
 # Set a line to "" to hide it.
 
 no-permission: "&cYou don't have permission for that."
-player-not-online: "&cPlayer '%player%' is not online."
-usage: "&7Usage: /%label% <give|reload|inspect|formatinv|strip|export>"
-
-give:
-  usage: "&7Usage: /royalitems give <player> <id> [amount]"
-  unknown-item: "&cNo formatted item with id '%id%'."
-  done: "&aGave %amount%x %id% to %player%."
-
-formatinv:
-  usage: "&7Usage: /royalitems formatinv <player>"
-  done: "&aDressed %count% stack(s) in %player%'s inventory."
-  # with look: sent in config.yml
-  converted: "&aTurned %count% stack(s) of %player% back into vanilla items. Names and lore are only shown."
-
-# Takes our name, lore, border and tags off again, in the inventory and ender chest of online players.
-strip:
-  usage: "&7Usage: /royalitems strip <player|all> [--dry-run]"
-  done: "&aStripped %count% stack(s) of %players% player(s)."
-  dry-run: "&e%count% stack(s) of %players% player(s) would be stripped. Nothing was changed."
-  still-enabled: "&eRoyalItems is still on, so these items are dressed again as they are used. Set enabled: false in config.yml and reload first to keep them plain."
+# To admins who join, while there is neither PacketEvents nor eco to show anything with.
+look-hidden: "&e[RoyalItems] Players see plain vanilla items, because nothing here can show names and lore. Install PacketEvents and restart (modrinth.com/plugin/packetevents), or with eco set display-without-meta: true in plugins/eco/config.yml."
+usage: "&7Usage: /%label% <reload|inspect|export>"
 
 export:
   done: "&aExported %count% item(s) to &fcatalog-export/&a. Review, then move the files into items/."
   failed: "&cExport failed: %error%"
 
 reload:
-  done: "&aRoyalItems reloaded: %count% formatted item(s)."
+  done: "&aRoyalItems reloaded: %count% item(s) described."
   failed: "&cReload failed; the previous item catalog remains active: %error%"
 
 # /royalitems inspect: what RoyalItems knows about the held item.
@@ -46,25 +29,20 @@ inspect:
   # %state% is one of the states below
   state: "&7State:    %state%"
   states:
-    definition-missing: "&edressed, but its definition no longer exists; see removed-items in config.yml"
-    material-changed: "&edressed as %material%, which it no longer is; redressed on the next pickup, container close or craft"
-    up-to-date: "&adressed, up to date"
-    # with look: sent in config.yml
-    shown: "&avanilla item; its name and lore are only shown"
-    still-stored: "&edressed before look: sent; turns into the vanilla item on the next pickup, container close or craft"
-    outdated: "&edressed with an older definition; refreshes on the next pickup, container close or craft"
-    supported: "&aplain and supported; dresses as '%id%' on the next pickup, container close or craft"
+    shown: "&avanilla item, shown with this name and lore"
+    still-stored: "&estill has the name and lore an older version stored; turns vanilla on the next pickup or container close"
     # %reason% is one of the reasons below
-    not-dressed: "&enot dressed: %reason%"
+    not-shown: "&eshown as it is: %reason%"
+  not-to-you: "&7          &eYou see the vanilla item: you are in creative mode or a disabled world, or nothing here can show it."
   reasons:
     no-item: "there is no item"
-    no-definition: "no definition or rule covers %material%"
+    switched-off: "RoyalItems is switched off (enabled: false in config.yml)"
+    no-definition: "no entry or rule covers %material%"
     vanilla-state: "its vanilla state is its identity (potion, book, head, banner, …)"
-    custom-name: "it already has a custom name"
+    plugin-data: "another plugin owns it (it carries plugin data)"
     has-lore: "it already has lore"
-    enchanted: "it is enchanted"
-    custom-item-name: "it already has a custom item name or model"
-    plugin-data: "another plugin owns it (persistent data present)"
+    custom-name: "it already has a styled name"
+    custom-item-name: "it already has a custom item name or model, or its tooltip is hidden"
   border:
     explicit: "&7Border:   &f%style%&7 (explicit tooltip_style; the packet layer leaves it alone)"
     vanilla: "&7Border:   &evanilla: custom packet borders are not opted in (rarity lore still works)"
@@ -74,4 +52,4 @@ inspect:
     matched: "&7Border:   &f%rarity%&7 → &f%style%&7 (matched '%line%', %match%)"
     standalone: "standalone line"
     context: "context keyword"
-    no-packetevents: "&7          &ePacketEvents is not installed. Only RoyalItems-dressed items get borders."
+    no-packetevents: "&7          &ePacketEvents is not installed. Only vanilla items get borders."

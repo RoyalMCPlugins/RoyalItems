@@ -1,10 +1,11 @@
 package com.mystipixel.royalitems;
 
+import org.bukkit.Chunk;
 import org.bukkit.Server;
+import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.scheduler.BukkitScheduler;
-import org.bukkit.scheduler.BukkitTask;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -23,7 +24,6 @@ class RuntimeReloadTest {
     private FormattedItemService service;
     private YamlConfiguration config;
     private BukkitScheduler scheduler;
-    private BukkitTask task;
 
     @BeforeEach void setup() throws Exception {
         plugin = mock(RoyalItemsPlugin.class);
@@ -31,7 +31,6 @@ class RuntimeReloadTest {
         config = new YamlConfiguration();
         config.set("tooltip-borders.enabled", false);
         scheduler = mock(BukkitScheduler.class);
-        task = mock(BukkitTask.class);
         Server server = mock(Server.class);
         when(server.getScheduler()).thenReturn(scheduler);
         when(server.getOnlinePlayers()).thenReturn(List.of());
@@ -41,8 +40,8 @@ class RuntimeReloadTest {
         when(plugin.getDataFolder()).thenReturn(directory.toFile());
         when(plugin.getLogger()).thenReturn(java.util.logging.Logger.getAnonymousLogger());
         when(service.worldEnabled(null)).thenReturn(true);
-        when(scheduler.runTaskTimer(eq(plugin), any(Runnable.class), anyLong(), anyLong())).thenReturn(task);
         field("service", service);
+        field("listener", new FormatListener(plugin, service));
         field("audience", ConcurrentHashMap.newKeySet());
         doCallRealMethod().when(plugin).reloadFormatting();
         Files.writeString(directory.resolve("config.yml"), "enabled: true\n");
@@ -54,39 +53,28 @@ class RuntimeReloadTest {
         field.set(plugin, value);
     }
 
-    @Test void reloadStartsReschedulesAndStopsSweep() {
-        config.set("format-sweep-seconds", 5);
+    @Test void theCleanUpRunsAlsoWhileSwitchedOff() {
+        when(service.worldEnabled(null)).thenReturn(false);
+        World world = mock(World.class);
+        when(world.getLoadedChunks()).thenReturn(new Chunk[]{});
+        when(world.getEntities()).thenReturn(List.of());
+        when(plugin.getServer().getWorlds()).thenReturn(List.of(world));
         plugin.reloadFormatting();
-        verify(scheduler).runTaskTimer(eq(plugin), any(Runnable.class), eq(100L), eq(100L));
-        config.set("format-sweep-seconds", 10);
-        plugin.reloadFormatting();
-        verify(task).cancel();
-        verify(scheduler).runTaskTimer(eq(plugin), any(Runnable.class), eq(200L), eq(200L));
-        config.set("format-sweep-seconds", 0);
-        plugin.reloadFormatting();
-        verify(task, times(2)).cancel();
-        verify(scheduler, times(2)).runTaskTimer(eq(plugin), any(Runnable.class), anyLong(), anyLong());
+        verify(world).getLoadedChunks();
     }
 
-    @Test void rejectedCatalogDoesNotCancelExistingSweep() {
-        config.set("format-sweep-seconds", 5);
+    @Test void rejectedCatalogKeepsWhatIsShown() throws Exception {
         plugin.reloadFormatting();
+        audience().add(java.util.UUID.randomUUID());
         doThrow(new IllegalArgumentException("broken item file")).when(service).reload();
         assertThrows(IllegalArgumentException.class, plugin::reloadFormatting);
-        verify(task, never()).cancel();
+        assertEquals(1, audience().size());
     }
 
     @Test void malformedMainConfigDoesNotReloadCatalogOrTasks() throws Exception {
         Files.writeString(directory.resolve("config.yml"), "enabled: [broken");
         assertThrows(IllegalArgumentException.class, plugin::reloadFormatting);
         verify(service, never()).reload();
-        verifyNoInteractions(scheduler);
-    }
-
-    @Test void disabledMasterDoesNotScheduleSweep() {
-        when(service.worldEnabled(null)).thenReturn(false);
-        config.set("format-sweep-seconds", 5);
-        plugin.reloadFormatting();
         verifyNoInteractions(scheduler);
     }
 

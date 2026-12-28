@@ -1,3 +1,31 @@
+# RoyalItems 2026.53.0: names and lore are only shown
+
+RoyalItems no longer stores anything on items. Players are shown the name, lore and rarity, and the items
+themselves stay vanilla. This was `look: sent`; the setting is gone and there is no `stored` any more.
+
+- **You need PacketEvents**, also next to eco, or eco alone with `display-without-meta: true` in
+  `plugins/eco/config.yml`. Without either, players see vanilla items; the console and admins who join are told.
+- **Items an older version stored a look on turn vanilla by themselves** as players join and chunks load, also
+  with `enabled: false` and in disabled worlds. Enchantments, damage, names given by players and other plugins'
+  data stay. Items inside a shulker box or bundle follow once they are taken out, or the box is placed and
+  opened. Make a backup first; there is no way back.
+- **Gear names its type in one line**, such as UNCOMMON SWORD. `auto-lore.gear-lines` and `gear-categories`
+  are added to your `config.yml`. Set `gear-categories: []` for the old lines.
+- **The default overrides only set rarity and category.** Your own `items/` files are not changed. For the
+  new ones, move the `items/` folder away and restart.
+- **An entry can no longer borrow another item's material** (`material:` on a second entry). The first entry
+  for a vanilla item counts and the console names the others. Items made from such an entry become the
+  vanilla item. Use an items plugin for custom items.
+- **Removed settings:** `look`, `format-on-join`, `dress-enchanted`, `removed-items`, `format-sweep-seconds`.
+  Lines left in `config.yml` do nothing.
+- **Removed commands and permissions:** `/royalitems give`, `formatinv` and `strip`, with `royalitems.give`,
+  `royalitems.formatinv` and `royalitems.strip`.
+
+For plugin developers: `formatIfSupported` and `format` now always return vanilla items, `getItemId`,
+`getFuelId`, `getRarity` and `getTag` answer for vanilla items, and `royalitems:*` tags are no longer on them.
+Use `shown(stack)` for a menu icon. `sendsLook`, `formatOnJoin`, `formatInventory`, `refreshInventory`,
+`stripInventory`, `restoreAnvilName`, `wroteName` and `isCurrent` are gone.
+
 # RoyalItems 2026.52.2: `look: sent`
 
 A new setting in `config.yml`, `look`, decides where names, lore and rarity live. An update adds

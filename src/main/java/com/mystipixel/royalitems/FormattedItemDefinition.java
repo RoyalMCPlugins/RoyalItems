@@ -73,28 +73,4 @@ public final class FormattedItemDefinition {
     public String tooltipStyle() {
         return tooltipStyle;
     }
-
-    private String hash;
-
-    /** Hex stamp over every owned field; stored on dressed items so a config edit re-dresses old ones. */
-    public String hash() {
-        if (hash == null) {
-            StringBuilder sb = new StringBuilder(id).append('\0').append(material.name()).append('\0')
-                    .append(displayName == null ? "" : displayName).append('\0');
-            for (String line : lore) {
-                sb.append(line).append('\0');
-            }
-            for (Map.Entry<String, String> tag : tags.entrySet()) {
-                sb.append(tag.getKey()).append('=').append(tag.getValue()).append('\0');
-            }
-            sb.append(tooltipStyle == null ? "" : tooltipStyle);
-            if (translationKey != null) {
-                sb.append('\0').append(translationKey);
-            }
-            java.util.zip.CRC32 crc = new java.util.zip.CRC32();
-            crc.update(sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            hash = Long.toHexString(crc.getValue());
-        }
-        return hash;
-    }
 }
