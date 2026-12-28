@@ -1,4 +1,4 @@
-# RoyalItems 2026.53.0: names and lore are only shown
+# RoyalItems 2026.52.4: names and lore are only shown
 
 RoyalItems no longer writes anything on items. Players are shown the name, lore and rarity, and the items
 themselves stay vanilla.
@@ -7,7 +7,7 @@ themselves stay vanilla.
 
 This version doesn't recognise items that 2026.52.3 or older wrote a name and lore on. They keep that text,
 don't stack with vanilla ones, and no longer count as the plain item for shops, sacks, prices or fuel. To clean
-them, do this before you update:
+them, do this before you update. If you already did, go back to 2026.52.3 first:
 
 1. Make a backup and update to 2026.52.3 first. Install PacketEvents.
 2. In `config.yml` set `enabled: true`, `disabled-worlds: []`, `look: sent` and `removed-items: strip`, then
