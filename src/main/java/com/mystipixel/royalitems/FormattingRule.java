@@ -13,7 +13,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Dresses a family of items from one config block. Matches by glob ({@code *_SWORD}) or explicit list,
+ * Describes a family of items from one config block. Matches by glob ({@code *_SWORD}) or explicit list,
  * picks a rarity (flat or by tier prefix, {@code DIAMOND_} -> rare), and fills name/lore templates.
  * Placeholders: %name% %type% %rarity% %rarity_color% %material% %category% %category_upper%.
  */
@@ -26,7 +26,7 @@ public final class FormattingRule {
     private final Map<String, String> tierRarity;  // material name prefix -> rarity id (longest set wins)
     private final String nameTemplate;
     private final List<String> loreTemplate;
-    private final Map<String, String> extraTags;   // PDC tags beyond item_id; values may hold placeholders
+    private final Map<String, String> extraTags;   // tags beyond item_id; values may hold placeholders
     private final List<String> unknownMaterials;
 
     private FormattingRule(List<Pattern> globs, Set<Material> materials, String category, String defaultRarity,

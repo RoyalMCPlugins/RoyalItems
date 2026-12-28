@@ -1,4 +1,4 @@
-# RoyalItems rules: dress items the catalog in items/ doesn't cover (e.g. ones a new Minecraft
+# RoyalItems rules: describe items the catalog in items/ doesn't cover (e.g. ones a new Minecraft
 # version adds). Explicit items always win over a rule.
 #   Match by:  match (globs like '*_WOOL', 'DIAMOND_*', '*') or materials (a list)
 #   Rarity:    rarity (flat) or tier-rarity (material-name prefix -> rarity)
@@ -7,7 +7,7 @@
 rules:
 
   # Catch-all: every remaining item as a common Collection Item. Potions, maps, books,
-  # heads, banners and fireworks are never dressed.
+  # heads, banners and fireworks are left alone.
   everything:
     match:
       - '*'

@@ -23,10 +23,11 @@ import java.util.function.Predicate;
 // rule of FormattedItemService.lookFor, read from the packet's components. References PacketEvents.
 final class LookPackets extends ItemPacketListener {
 
-    // what makes an item somebody's own. eco records what it displayed in custom data, so an item our eco
-    // module has handled is skipped here too
-    private static final Set<ComponentType<?>> OWN_LOOK = Set.of(ComponentTypes.CUSTOM_DATA, ComponentTypes.ITEM_NAME,
-            ComponentTypes.ITEM_MODEL, ComponentTypes.CUSTOM_MODEL_DATA_LISTS);
+    private static final String PLUGIN_VALUES = "PublicBukkitValues";
+
+    // what makes an item somebody's own, next to custom data
+    private static final Set<ComponentType<?>> OWN_LOOK = Set.of(ComponentTypes.ITEM_NAME,
+            ComponentTypes.ITEM_MODEL, ComponentTypes.CUSTOM_MODEL_DATA_LISTS, ComponentTypes.TOOLTIP_STYLE);
 
     private final FormattedItemService service;
     private final boolean bareOnly;
@@ -69,13 +70,18 @@ final class LookPackets extends ItemPacketListener {
         if (look.lore() != null) {
             item.setComponent(ComponentTypes.LORE, new ItemLore(look.lore()));
         }
-        if (look.tooltipStyle() != null && !patches.containsKey(ComponentTypes.TOOLTIP_STYLE)) {
+        if (look.tooltipStyle() != null) {
             item.setComponent(ComponentTypes.TOOLTIP_STYLE, new ItemTooltipStyle(new ResourceLocation(look.tooltipStyle())));
         }
         NBTCompound values = new NBTCompound();
+        // what isVanilla let through stays on: a creative client may send the item back
+        if (patches.get(ComponentTypes.CUSTOM_DATA) instanceof Optional<?> own && own.orElse(null) instanceof NBTCompound notes) {
+            NBTCompound noted = notes.getCompoundTagOrNull(PLUGIN_VALUES);
+            noted.getTags().forEach(values::setTag);
+        }
         values.setTag("royalitems:" + Look.SHOWN_TAG, new NBTString("1"));
         NBTCompound data = new NBTCompound();
-        data.setTag("PublicBukkitValues", values);
+        data.setTag(PLUGIN_VALUES, values);
         item.setComponent(ComponentTypes.CUSTOM_DATA, data);
         return true;
     }
@@ -87,6 +93,7 @@ final class LookPackets extends ItemPacketListener {
                 continue;
             }
             if (OWN_LOOK.contains(patch.getKey())
+                    || (patch.getKey() == ComponentTypes.CUSTOM_DATA && !onlyNotes(value))
                     || (value instanceof ItemLore lore && !lore.getLines().isEmpty())
                     || (value instanceof ItemTooltipDisplay display && display.isHideTooltip())
                     || (patch.getKey() == ComponentTypes.CUSTOM_NAME && !Look.typedByPlayer((Component) value))) {
@@ -94,5 +101,15 @@ final class LookPackets extends ItemPacketListener {
             }
         }
         return true;
+    }
+
+    // eco records what it displayed in custom data, so an item our eco module has handled is skipped here too
+    private static boolean onlyNotes(Object customData) {
+        if (!(customData instanceof NBTCompound data)) {
+            return false;
+        }
+        NBTCompound values = data.getCompoundTagOrNull(PLUGIN_VALUES);
+        return values != null && data.getTagNames().size() == 1
+                && values.getTagNames().stream().allMatch(Look::isNote);
     }
 }

@@ -3,33 +3,21 @@ version: ${version}
 main: com.mystipixel.royalitems.RoyalItemsPlugin
 api-version: '26.2'
 author: Mystipixel
-description: Dresses vanilla drops with lore and a PDC identity (item_id / fuel_id).
-# PacketEvents and eco show names and lore with look: sent; PacketEvents also draws the universal tooltip
-# borders. Both optional; when present they enable first so their APIs are ready.
+description: Shows a rarity and category on vanilla items. The items themselves stay vanilla.
+# PacketEvents and eco show the names and lore; PacketEvents also draws the universal tooltip
+# borders. Both optional here, one is needed; when present they enable first so their APIs are ready.
 softdepend: [packetevents, eco]
 commands:
   royalitems:
-    description: Give, reload, inspect, and export formatted items.
-    usage: /royalitems <give|reload|inspect|formatinv|strip|export>
+    description: Reload, inspect and export RoyalItems' item entries.
+    usage: /royalitems <reload|inspect|export>
     aliases: [ritems, rit]
 permissions:
   royalitems.admin:
     description: All RoyalItems admin tools, and /royalitems info.
     default: op
     children:
-      royalitems.give: true
       royalitems.reload: true
-      royalitems.formatinv: true
-      royalitems.strip: true
-  royalitems.give:
-    description: Give formatted items.
-    default: op
   royalitems.reload:
     description: Reload the RoyalItems config.
-    default: op
-  royalitems.formatinv:
-    description: Dress the items already in a player's inventory.
-    default: op
-  royalitems.strip:
-    description: Take the RoyalItems name, lore and tags off players' items.
     default: op

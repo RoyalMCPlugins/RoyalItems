@@ -1,57 +1,35 @@
 # RoyalItems
 # Items live in items/, family rules in rules.yml, the rarity ladder in rarities.yml.
 # Edit any of them and run /royalitems reload.
-# Identity is the PDC tags (item_id, fuel_id, ...); lore is only visual. Names and lore
-# accept legacy '&' codes or MiniMessage (<red>, <#ff00ff>, <gradient:..>): a line with
+# Players are shown the name and lore; items themselves stay vanilla, so stacks, hopper sorters and
+# other plugins' shops work as without RoyalItems. Something has to show them: PacketEvents
+# (https://modrinth.com/plugin/packetevents), also next to eco, or eco alone with
+# display-without-meta: true in plugins/eco/config.yml.
+# Players in creative mode see vanilla items.
+# Names and lore accept legacy '&' codes or MiniMessage (<red>, <#ff00ff>, <gradient:..>): a line with
 # a <tag> is read as MiniMessage, otherwise as '&' codes.
 
 # Master switch.
 enabled: true
 
-# Worlds where RoyalItems does nothing (by name, case-insensitive).
+# Worlds where players see vanilla items (by name, case-insensitive).
 disabled-worlds: []
 
-# Where an item's name, lore and rarity live.
-#   stored : on the item. A dressed stack and a plain one from a hopper, crafter or farm don't merge until
-#            a player takes them, and a hopper sorter with a dressed filter refuses plain items.
-#   sent   : only in what players see. Items stay fully vanilla, so stacks, sorters and other plugins' shops
-#            work as without RoyalItems. Needs PacketEvents (https://modrinth.com/plugin/packetevents), also
-#            next to eco. With eco alone, set display-without-meta: true in plugins/eco/config.yml.
-# After switching to sent, dressed items turn vanilla by themselves as chunks load and players join. Going
-# back to stored dresses plain items again, but not ones that were enchanted or renamed by then.
-# Players in creative mode see vanilla items with sent. See the README before you switch.
-look: stored
-
-# Dress a player's inventory when they join, so lore/rarity edits reach items they
-# already hold. Custom items are never touched. /royalitems formatinv <player> does
-# the same on demand.
-format-on-join: true
-
 # Lore for an item entry that has no lore of its own, one line per entry. %category% is the entry's
-# category (default-category when it has none), %rarity% its rarity's display text from rarities.yml.
+# category (default-category when it has none), %category_upper% the same in capitals, %rarity% its
+# rarity's display text from rarities.yml.
 auto-lore:
   default-category: "Collection Item"
   lines:
     - "&8%category%"
     - ""
     - "%rarity%"
-
-# Dress vanilla items that already carry enchantments when a player gets them (End city loot, fishing,
-# villager gear, mob drops). Off, only items that were plain when they appeared are dressed. Items with a
-# name, lore, model or another plugin's data are never touched either way.
-# With look: sent every enchanted vanilla item shows its name and lore.
-dress-enchanted: false
-
-# What happens to items already dressed whose entry you removed and that no rule covers.
-#   keep  : they keep their name and lore
-#   strip : they turn back into plain items as they are used
-# To take the dress off everything, set enabled: false and use /royalitems strip.
-removed-items: keep
-
-# Seconds between inventory sweeps; 0 = off. Dressing is already event-driven (drops, crafts,
-# pickups, closing a container), so only set this to catch items injected with no event, such as
-# /give or another plugin's API.
-format-sweep-seconds: 0
+  # Gear names its type next to the rarity instead: UNCOMMON SWORD.
+  # Set gear-categories: [] to give it the lines above.
+  gear-categories: [Sword, Spear, Bow, Crossbow, Trident, Mace, Pickaxe, Axe, Shovel, Hoe, Shears, Fishing Rod,
+    Shield, Helmet, Chestplate, Leggings, Boots, Elytra, Armor]
+  gear-lines:
+    - "%rarity% %category_upper%"
 
 # Rarity tooltip borders.
 # Need matching background/frame sprites in the active client resource pack; none are bundled.

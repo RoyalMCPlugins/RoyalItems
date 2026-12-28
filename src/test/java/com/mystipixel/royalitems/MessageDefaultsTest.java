@@ -50,7 +50,7 @@ class MessageDefaultsTest {
                 }
             }
         }
-        assertTrue(found > 45, "found only " + found + " message reads; is the scan still matching?");
+        assertTrue(found > 30, "found only " + found + " message reads; is the scan still matching?");
         assertTrue(problems.isEmpty(), String.join("\n", problems));
     }
 
