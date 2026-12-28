@@ -4,7 +4,6 @@ import com.mystipixel.royalcommon.config.MissingKeys;
 import com.mystipixel.royalcommon.config.ConfigFile;
 import com.mystipixel.royalcommon.config.BadYamlException;
 import org.bstats.bukkit.Metrics;
-import org.bstats.charts.SimplePie;
 import org.bstats.charts.SingleLineChart;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -18,8 +17,8 @@ import java.util.jar.JarFile;
 import java.util.logging.Level;
 
 /**
- * Dresses vanilla drops with lore and a PDC identity while keeping the Material, so a formatted coal is
- * still {@code Material.COAL}. {@link FormattedItemService} is published to the ServicesManager.
+ * Shows players a name, lore and rarity on vanilla items, in what the server sends them. The items themselves
+ * stay vanilla. {@link FormattedItemService} is published to the ServicesManager.
  */
 public final class RoyalItemsPlugin extends JavaPlugin {
 
@@ -33,7 +32,8 @@ public final class RoyalItemsPlugin extends JavaPlugin {
     private Object lookEco;     // nor an eco type
     private StoredLookConverter converter;
     private FormatListener listener;
-    private org.bukkit.scheduler.BukkitTask inventorySweep;
+    private MessageManager messages;
+    private boolean lookHidden;     // nothing installed that can show it
     private final java.util.Set<java.util.UUID> audience = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     @Override
@@ -41,8 +41,7 @@ public final class RoyalItemsPlugin extends JavaPlugin {
         saveDefaultConfig();
         String problem = configProblem();
         if (problem != null) {
-            // running on the shipped defaults would dress items in disabled worlds and rewrite the
-            // lore of everything players carry
+            // running on the shipped defaults would show names and lore in disabled worlds
             getLogger().severe("RoyalItems is not starting: " + problem);
             getLogger().severe("Fix config.yml and restart the server.");
             getServer().getPluginManager().disablePlugin(this);
@@ -61,22 +60,22 @@ public final class RoyalItemsPlugin extends JavaPlugin {
         listener = new FormatListener(this, service);
         getServer().getPluginManager().registerEvents(listener, this);
 
-        ItemCommand command = new ItemCommand(this, service, new MessageManager(this));
+        messages = new MessageManager(this);
+        ItemCommand command = new ItemCommand(this, service, messages);
         getCommand("royalitems").setExecutor(command);
         getCommand("royalitems").setTabCompleter(command);
 
         setupLook();
         setupTooltipBorders();
-        setupInventorySweep();
         setupMetrics();
         if (getConfig().getBoolean("update-checker", true)) {
             new UpdateChecker(this, "RoyalMCPlugins/RoyalItems").check();
         }
 
-        getLogger().info("RoyalItems enabled: " + service.all().size() + " formatted item(s).");
+        getLogger().info("RoyalItems enabled: " + service.all().size() + " item(s) described.");
     }
 
-    // format-on-join and the border styles ship filled in, but do nothing on a server without the line
+    // left out: a border style removed on purpose must stay removed
     private void addNewSettings() {
         ConfigFile file = ConfigFile.of(this, "config.yml").build();
         try {
@@ -84,7 +83,7 @@ public final class RoyalItemsPlugin extends JavaPlugin {
         } catch (BadYamlException broken) {
             return;     // configProblem() has checked it already
         }
-        if (MissingKeys.in(file).leaveOut("format-on-join", "tooltip-borders.styles").applyAndLog()) {
+        if (MissingKeys.in(file).leaveOut("tooltip-borders.styles").applyAndLog()) {
             reloadConfig();
         }
     }
@@ -96,10 +95,6 @@ public final class RoyalItemsPlugin extends JavaPlugin {
     }
 
     private void stopRuntimeTasks() {
-        if (inventorySweep != null) {
-            inventorySweep.cancel();
-            inventorySweep = null;
-        }
         if (tooltipBorders != null) {
             try {
                 TooltipBorderListener.disable(tooltipBorders);
@@ -129,10 +124,13 @@ public final class RoyalItemsPlugin extends JavaPlugin {
         }
     }
 
-    // look: sent. eco rewrites every outgoing item itself, so with eco installed the look goes through it.
-    // eco leaves out items without data unless its config says otherwise, and PacketEvents covers those.
+    // eco rewrites every outgoing item itself, so with eco installed the look goes through it. eco leaves out
+    // items without data unless its config says otherwise, and PacketEvents covers those.
     private void setupLook() {
-        if (!service.sendsLook() || !service.worldEnabled(null)) {
+        converter = new StoredLookConverter(this, service, listener::cleanEntity);
+        converter.start();
+        lookHidden = false;
+        if (!service.worldEnabled(null)) {
             return;
         }
         boolean bareThroughEco = false;
@@ -152,26 +150,34 @@ public final class RoyalItemsPlugin extends JavaPlugin {
             }
         }
         if (lookPackets == null && !bareThroughEco) {
-            // never falls back to storing: that would mix dressed and plain stacks in every farm
-            getLogger().severe("look: sent has nothing to show item names and lore with, so players see "
+            lookHidden = true;
+            getLogger().severe("There is nothing to show item names and lore with, so players see "
                     + (lookEco == null ? "vanilla items" : "most items as vanilla") + ". Install PacketEvents "
                     + "(https://modrinth.com/plugin/packetevents)"
-                    + (lookEco == null ? "." : ", or set display-without-meta: true in plugins/eco/config.yml.")
-                    + " Nothing is stored on items meanwhile.");
+                    + (lookEco == null ? "." : ", or set display-without-meta: true in plugins/eco/config.yml."));
         } else {
             getLogger().info("Item names and lore are shown through "
-                    + (lookEco == null ? "PacketEvents" : lookPackets == null ? "eco" : "eco and PacketEvents")
-                    + "; nothing is stored on items.");
+                    + (lookEco == null ? "PacketEvents" : lookPackets == null ? "eco" : "eco and PacketEvents") + ".");
         }
         for (org.bukkit.entity.Player player : getServer().getOnlinePlayers()) updateAudience(player);
-        converter = new StoredLookConverter(this, service, listener::cleanEntity);
-        converter.start();
+    }
+
+    /** Tells an admin who joins that nothing shows the look; the console line is easily missed on a new server. */
+    void warnIfLookHidden(org.bukkit.entity.Player player) {
+        if (lookHidden && player.hasPermission("royalitems.admin")) {
+            messages.send(player, "look-hidden");
+        }
     }
 
     void convertChunk(org.bukkit.Chunk chunk) {
         if (converter != null) {
             converter.add(chunk);
         }
+    }
+
+    /** Whether {@code player} is shown names and lore: not in creative, in a disabled world or without a way to. */
+    boolean showsTo(org.bukkit.entity.Player player) {
+        return !lookHidden && audience.contains(player.getUniqueId());
     }
 
     private void resend(org.bukkit.entity.Player player) {
@@ -212,7 +218,7 @@ public final class RoyalItemsPlugin extends JavaPlugin {
         }
         if (!getServer().getPluginManager().isPluginEnabled("packetevents")) {
             getLogger().warning("tooltip-borders is enabled but PacketEvents is not installed. Rarity "
-                    + "borders will only appear on RoyalItems-dressed items. Install PacketEvents "
+                    + "borders will only appear on vanilla items. Install PacketEvents "
                     + "(https://modrinth.com/plugin/packetevents) to extend them to every item.");
             return;
         }
@@ -221,7 +227,7 @@ public final class RoyalItemsPlugin extends JavaPlugin {
             tooltipBorders = TooltipBorderListener.enable(settings.styles(), List.copyOf(settings.context()),
                     settings.debug(), getLogger(), audience::contains);
         } catch (RuntimeException | LinkageError ex) {
-            getLogger().log(Level.WARNING, "PacketEvents borders unavailable; item formatting remains active", ex);
+            getLogger().log(Level.WARNING, "PacketEvents borders unavailable; names and lore are still shown", ex);
             return;
         }
         getLogger().info("Rarity tooltip borders enabled for " + settings.styles().size()
@@ -232,25 +238,6 @@ public final class RoyalItemsPlugin extends JavaPlugin {
     private void setupMetrics() {
         Metrics metrics = new Metrics(this, BSTATS_PLUGIN_ID);
         metrics.addCustomChart(new SingleLineChart("formatted_items", () -> service.all().size()));
-        metrics.addCustomChart(new SimplePie("format_on_join",
-                () -> getConfig().getBoolean("format-on-join", false) ? "enabled" : "disabled"));
-    }
-
-    // Backstop for items injected with no event (/give, plugin APIs); FormatListener does the real work.
-    private void setupInventorySweep() {
-        long seconds = getConfig().getLong("format-sweep-seconds", 0);
-        if (!service.worldEnabled(null) || seconds <= 0) {
-            return;
-        }
-        long ticks = Math.min(seconds, Long.MAX_VALUE / 20) * 20L;
-        inventorySweep = getServer().getScheduler().runTaskTimer(this, () -> {
-            for (org.bukkit.entity.Player player : getServer().getOnlinePlayers()) {
-                if (service.worldEnabled(player.getWorld())) {
-                    service.formatInventory(player);
-                }
-            }
-        }, ticks, ticks);
-        getLogger().info("Inventory backstop sweep every " + seconds + "s (event-driven dressing is primary).");
     }
 
     /** Other plugins should prefer the ServicesManager. */
@@ -266,7 +253,6 @@ public final class RoyalItemsPlugin extends JavaPlugin {
             throw new IllegalArgumentException(problem);
         }
         String previousConfig = getConfig().saveToString();
-        boolean wasSent = service.sendsLook();
         reloadConfig();
         try {
             service.reload();
@@ -281,17 +267,13 @@ public final class RoyalItemsPlugin extends JavaPlugin {
         stopRuntimeTasks();
         setupLook();
         setupTooltipBorders();
-        setupInventorySweep();
-        // Bring online players' dressed items up to date now, one player per tick, rather than on their
-        // next container close: until then plugins comparing against the new dressing skip them.
-        // After a switch back to look: stored their items are bare, so they are dressed as on join.
-        boolean dressAll = wasSent && !service.sendsLook() && service.formatOnJoin();
-        long delay = 1;
+        long delay = 1;     // one player per tick
         for (org.bukkit.entity.Player player : getServer().getOnlinePlayers()) {
             getServer().getScheduler().runTaskLater(this, () -> {
-                if (!player.isOnline()) return;
-                int changed = dressAll ? service.formatInventory(player) : service.refreshInventory(player);
-                if (changed == 0) resend(player);
+                if (player.isOnline()) {
+                    service.cleanPlayer(player);
+                    resend(player);
+                }
             }, delay++);
         }
     }

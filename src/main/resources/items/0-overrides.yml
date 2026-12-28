@@ -3,104 +3,54 @@
 
 formatted-items:
 
-  # fuel sets the fuel_id tag, for minion plugins that read it.
+  # fuel sets the fuel_id tag, for minion plugins that ask for it.
   coal:
     fuel: coal
     category: "Mining Item"
 
-  # Prestige items.
+  # Prestige items, above the rarity the game gives them.
   golden_apple:
-    name: "&6Golden Apple"
     rarity: rare
-    lore:
-      - "&7Restores health and grants absorption."
-      - ""
-      - "&9&lRARE FOOD"
-
+    category: "Food"
   enchanted_golden_apple:
-    name: "<gradient:#ffd700:#ff8c00>Enchanted Golden Apple</gradient>"
     rarity: mythic
-    lore:
-      - "&7A fabled fruit of immense power."
-      - ""
-      - "&d&lMYTHIC FOOD"
-
+    category: "Food"
   nether_star:
-    name: "<gradient:#ffffff:#aa00aa>Nether Star</gradient>"
     rarity: legendary
-    lore:
-      - "&7Torn from the heart of the Wither."
-      - ""
-      - "&6&lLEGENDARY MATERIAL"
-
+    category: "Combat Item"
   elytra:
-    name: "&dElytra"
     rarity: legendary
-    lore:
-      - "&7Membrane wings from the End cities."
-      - ""
-      - "&6&lLEGENDARY ARMOR"
-
+    category: "Elytra"
   totem_of_undying:
-    name: "&eTotem of Undying"
     rarity: epic
-    lore:
-      - "&7Cheats death, once."
-      - ""
-      - "&5&lEPIC ARTIFACT"
-
+    category: "Combat Item"
   heart_of_the_sea:
-    name: "&bHeart of the Sea"
     rarity: rare
-    lore:
-      - "&7The core of a conduit."
-      - ""
-      - "&9&lRARE MATERIAL"
-
+    category: "Fishing Item"
   beacon:
-    name: "&bBeacon"
     rarity: rare
-    lore:
-      - "&7Projects a guiding beam of power."
-      - ""
-      - "&9&lRARE BLOCK"
-
+    category: "Block"
   conduit:
-    name: "&3Conduit"
     rarity: rare
-    lore:
-      - "&7Grants dominion over the deep."
-      - ""
-      - "&9&lRARE BLOCK"
-
+    category: "Block"
   netherite_ingot:
-    name: "&8&lNetherite Ingot"
     rarity: epic
-    lore:
-      - "&7Forged from ancient debris."
-      - ""
-      - "&5&lEPIC METAL"
-
+    category: "Mining Item"
   ancient_debris:
-    name: "&8Ancient Debris"
     rarity: epic
-    lore:
-      - "&7The rarest ore in the Nether."
-      - ""
-      - "&5&lEPIC ORE"
-
+    category: "Ore"
   dragon_egg:
-    name: "<gradient:#8800cc:#1a0033>Dragon Egg</gradient>"
     rarity: mythic
-    lore:
-      - "&7The ultimate trophy of the End."
-      - ""
-      - "&d&lMYTHIC TROPHY"
-
+    category: "Collection Item"
   experience_bottle:
-    name: "&aBottle o' Enchanting"
     rarity: uncommon
-    lore:
-      - "&7Shatters into experience."
-      - ""
-      - "&a&lUNCOMMON CONSUMABLE"
+    category: "Collection Item"
+
+  # An entry can also have its own name and lore:
+  # beacon:
+  #   name: "&bBeacon"
+  #   rarity: rare
+  #   lore:
+  #     - "&7Projects a guiding beam of power."
+  #     - ""
+  #     - "&9&lRARE BLOCK"

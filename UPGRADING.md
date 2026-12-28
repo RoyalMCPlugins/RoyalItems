@@ -1,3 +1,35 @@
+# RoyalItems 2026.53.0: names and lore are only shown
+
+RoyalItems no longer stores anything on items. Players are shown the name, lore and rarity, and the items
+themselves stay vanilla. This was `look: sent`; the setting is gone and there is no `stored` any more.
+
+- **You need PacketEvents**, also next to eco, or eco alone with `display-without-meta: true` in
+  `plugins/eco/config.yml`. Without either, players see vanilla items; the console and admins who join are told.
+- **Where players see the plain vanilla item:** in creative mode, in chat hovers and death messages, and in
+  menus of plugins that put their own lore on an item without asking RoyalItems.
+- **Items an older version stored a look on turn vanilla by themselves** as players join and chunks load, also
+  with `enabled: false` and in disabled worlds. Enchantments, damage, names given by players and other plugins'
+  data stay. Items inside a shulker box or bundle follow once they are taken out, or the box is placed and
+  opened. Make a backup first; there is no way back.
+- **Gear names its type in one line**, such as UNCOMMON SWORD. `auto-lore.gear-lines` and `gear-categories`
+  are added to your `config.yml`. Set `gear-categories: []` for the old lines.
+- **The default overrides only set rarity and category.** Your own `items/` files are not changed. For the
+  new ones, move the `items/` folder away and restart.
+- **An entry can no longer borrow another item's material** (`material:` on a second entry). The first entry
+  for a vanilla item counts and the console names the others. Items made from such an entry become the
+  vanilla item. Use an items plugin for custom items.
+- **Removed settings:** `look`, `format-on-join`, `dress-enchanted`, `removed-items`, `format-sweep-seconds`.
+  Lines left in `config.yml` do nothing.
+- **Update `messages.yml`.** Several lines have new text. If you never edited the file, delete it before you
+  start the server; otherwise take over `usage`, `reload.done` and the `inspect` part from the new default.
+- **Removed commands and permissions:** `/royalitems give`, `formatinv` and `strip`, with `royalitems.give`,
+  `royalitems.formatinv` and `royalitems.strip`.
+
+For plugin developers: `formatIfSupported` and `format` now always return vanilla items, `getItemId`,
+`getFuelId`, `getRarity` and `getTag` answer for vanilla items, and `royalitems:*` tags are no longer on them.
+Use `shown(stack)` for a menu icon. `sendsLook`, `formatOnJoin`, `formatInventory`, `refreshInventory`,
+`stripInventory`, `restoreAnvilName`, `wroteName` and `isCurrent` are gone.
+
 # RoyalItems 2026.52.2: `look: sent`
 
 A new setting in `config.yml`, `look`, decides where names, lore and rarity live. An update adds
@@ -6,10 +38,6 @@ A new setting in `config.yml`, `look`, decides where names, lore and rarity live
 With `look: sent` items stay fully vanilla on the server and the look is only sent to players. Stacks from
 farms, hoppers and crafters merge, hopper sorters accept them, and other plugins see ordinary items. It needs
 PacketEvents, also next to eco, or eco alone with `display-without-meta: true` in `plugins/eco/config.yml`.
-
-Items that are already dressed turn vanilla by themselves as chunks load and players join. Make a backup
-first and read "Showing the look without storing it" in the README: it lists what looks different, such as
-creative mode, chat hovers and menus that add their own lore, and what going back to `stored` doesn't restore.
 
 For plugin developers: `FormattedItemService.shown(stack)` returns a copy as players see it, for menu icons.
 

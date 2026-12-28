@@ -26,7 +26,7 @@ final class LookPackets extends ItemPacketListener {
     // what makes an item somebody's own. eco records what it displayed in custom data, so an item our eco
     // module has handled is skipped here too
     private static final Set<ComponentType<?>> OWN_LOOK = Set.of(ComponentTypes.CUSTOM_DATA, ComponentTypes.ITEM_NAME,
-            ComponentTypes.ITEM_MODEL, ComponentTypes.CUSTOM_MODEL_DATA_LISTS);
+            ComponentTypes.ITEM_MODEL, ComponentTypes.CUSTOM_MODEL_DATA_LISTS, ComponentTypes.TOOLTIP_STYLE);
 
     private final FormattedItemService service;
     private final boolean bareOnly;
@@ -69,7 +69,7 @@ final class LookPackets extends ItemPacketListener {
         if (look.lore() != null) {
             item.setComponent(ComponentTypes.LORE, new ItemLore(look.lore()));
         }
-        if (look.tooltipStyle() != null && !patches.containsKey(ComponentTypes.TOOLTIP_STYLE)) {
+        if (look.tooltipStyle() != null) {
             item.setComponent(ComponentTypes.TOOLTIP_STYLE, new ItemTooltipStyle(new ResourceLocation(look.tooltipStyle())));
         }
         NBTCompound values = new NBTCompound();

@@ -69,7 +69,7 @@ public final class TooltipBorderListener extends ItemPacketListener {
             return false;
         }
         if (item.hasComponent(ComponentTypes.TOOLTIP_STYLE)) {
-            return false; // an explicit style (e.g. a RoyalItems-dressed drop) wins
+            return false; // an explicit style (e.g. a vanilla item with its rarity border) wins
         }
         ResourceLocation style = styleFor(item);
         if (style == null) {

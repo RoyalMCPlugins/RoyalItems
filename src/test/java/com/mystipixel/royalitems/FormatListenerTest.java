@@ -1,8 +1,6 @@
 package com.mystipixel.royalitems;
 
-import org.bukkit.Material;
 import org.bukkit.entity.Item;
-import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.inventory.ItemStack;
@@ -13,9 +11,8 @@ import static org.mockito.Mockito.*;
 
 class FormatListenerTest {
 
-    @Test void partialPickupIsNotDressed() {
+    @Test void partialPickupIsNotTouched() {
         FormattedItemService service = mock(FormattedItemService.class);
-        when(service.worldEnabled(any())).thenReturn(true);
         Player player = mock(Player.class);
         Item entity = mock(Item.class);
         when(entity.getItemStack()).thenReturn(mock(ItemStack.class));
@@ -27,20 +24,19 @@ class FormatListenerTest {
         verify(entity, never()).setItemStack(any());
     }
 
-    @Test void wholePickupIsDressed() {
+    @Test void wholePickupTurnsVanilla() {
         FormattedItemService service = mock(FormattedItemService.class);
-        when(service.worldEnabled(any())).thenReturn(true);
         Player player = mock(Player.class);
         Item entity = mock(Item.class);
-        ItemStack plain = mock(ItemStack.class);
-        ItemStack dressed = mock(ItemStack.class);
-        when(entity.getItemStack()).thenReturn(plain);
-        when(service.formatIfSupported(plain)).thenReturn(dressed);
+        ItemStack old = mock(ItemStack.class);
+        ItemStack bare = mock(ItemStack.class);
+        when(entity.getItemStack()).thenReturn(old);
+        when(service.formatIfSupported(old)).thenReturn(bare);
         EntityPickupItemEvent event = new EntityPickupItemEvent(player, entity, 0);
 
         new FormatListener(mock(RoyalItemsPlugin.class), service).onPickup(event);
 
-        verify(entity).setItemStack(dressed);
+        verify(entity).setItemStack(bare);
     }
 
     // an entity placed from an item dressed before 2026.52 carries our name: only that exact name goes
@@ -74,28 +70,70 @@ class FormatListenerTest {
         verify(player, never()).customName(any());
     }
 
-    // a Material spy, so the registry-backed isAir() is never really called
-    private static ItemStack stackOf(Material material) {
-        ItemStack stack = mock(ItemStack.class);
-        Material type = spy(material);
-        doReturn(material == Material.AIR).when(type).isAir();
-        doReturn(type).when(stack).getType();
-        return stack;
+    private final FormattedItemService service = mock(FormattedItemService.class);
+    private final FormatListener listener = new FormatListener(mock(RoyalItemsPlugin.class), service);
+
+    private org.bukkit.inventory.Inventory open(org.bukkit.Location location) {
+        var inventory = mock(org.bukkit.inventory.Inventory.class);
+        when(inventory.getLocation()).thenReturn(location);
+        var event = mock(org.bukkit.event.inventory.InventoryOpenEvent.class);
+        when(event.getInventory()).thenReturn(inventory);
+        listener.onInventoryOpen(event);
+        return inventory;
     }
 
-    // A dressed remainder left in the output slot no longer matches the plain recipe output, so the
-    // furnace stops. Only a click that empties the slot onto an empty cursor may dress it.
-    @Test void onlyTakingTheWholeFurnaceOutputDressesIt() {
-        ItemStack empty = stackOf(Material.AIR);
-        ItemStack ingots = stackOf(Material.IRON_INGOT);
-        assertTrue(FormatListener.takesWholeStack(InventoryAction.PICKUP_ALL, empty));
-        assertTrue(FormatListener.takesWholeStack(InventoryAction.PICKUP_ALL, null));
-        assertFalse(FormatListener.takesWholeStack(InventoryAction.PICKUP_ALL, ingots));
-        assertFalse(FormatListener.takesWholeStack(InventoryAction.PICKUP_HALF, empty));
-        assertFalse(FormatListener.takesWholeStack(InventoryAction.PICKUP_ONE, empty));
-        assertFalse(FormatListener.takesWholeStack(InventoryAction.PICKUP_SOME, empty));
-        assertFalse(FormatListener.takesWholeStack(InventoryAction.MOVE_TO_OTHER_INVENTORY, empty));
-        assertFalse(FormatListener.takesWholeStack(InventoryAction.HOTBAR_SWAP, empty));
-        assertFalse(FormatListener.takesWholeStack(InventoryAction.COLLECT_TO_CURSOR, empty));
+    @Test void onlyContainersInTheWorldAreCleanedOnOpening() {
+        var chest = open(mock(org.bukkit.Location.class));
+        var menu = open(null);      // a plugin's
+        verify(service).clean(chest);
+        verify(service, never()).clean(menu);
+    }
+
+    @Test void whatACreativeClientWasShownIsNotSaved() {
+        ItemStack sent = mock(ItemStack.class);
+        ItemStack bare = mock(ItemStack.class);
+        ItemStack own = mock(ItemStack.class);
+        when(service.withoutShownLook(sent)).thenReturn(bare);
+        when(service.withoutShownLook(own)).thenReturn(own);
+        var event = mock(org.bukkit.event.inventory.InventoryCreativeEvent.class);
+        when(event.getCursor()).thenReturn(sent, own);
+        listener.onCreative(event);
+        verify(event).setCursor(bare);
+        listener.onCreative(event);
+        verify(event, never()).setCursor(own);
+    }
+
+    @Test void framedAndDroppedItemsAreReplacedOnlyWhenTheyChange() {
+        ItemStack old = mock(ItemStack.class);
+        ItemStack bare = mock(ItemStack.class);
+        when(service.strip(old)).thenReturn(bare);
+        when(service.strip(bare)).thenReturn(bare);
+        when(service.formatIfSupported(old)).thenReturn(bare);
+        when(service.formatIfSupported(bare)).thenReturn(bare);
+        var frame = mock(org.bukkit.entity.ItemFrame.class);
+        Item dropped = mock(Item.class);
+        when(frame.getItem()).thenReturn(old, bare);
+        when(dropped.getItemStack()).thenReturn(old, bare);
+        for (int i = 0; i < 2; i++) {
+            listener.cleanEntity(frame);
+            listener.cleanEntity(dropped);
+        }
+        verify(frame).setItem(bare, false);
+        verify(dropped).setItemStack(bare);
+    }
+
+    // reading it would roll the loot
+    @Test void anUnopenedLootChestIsLeftAlone() {
+        var chest = mock(org.bukkit.block.Chest.class);
+        when(chest.hasLootTable()).thenReturn(true);
+        StoredLookConverter.convert(service, chest);
+        verify(chest, never()).getBlockInventory();
+        verify(chest, never()).getInventory();
+
+        var own = mock(org.bukkit.inventory.Inventory.class);
+        when(chest.hasLootTable()).thenReturn(false);
+        when(chest.getBlockInventory()).thenReturn(own);
+        StoredLookConverter.convert(service, chest);
+        verify(service).clean(own);
     }
 }

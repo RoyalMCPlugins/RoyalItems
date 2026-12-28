@@ -13,9 +13,8 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 
 /**
- * Turns dressed items in containers back into vanilla ones while {@code look} is {@code sent}. A hopper sorter
- * whose filter item is still dressed refuses the plain items that now drop, so this can't wait until somebody
- * opens it. Works through loaded chunks a little per tick.
+ * Turns items in containers that an older version stored names and lore on back into vanilla ones. A hopper
+ * sorter with such a filter item refuses the plain items that drop, so this can't wait until somebody opens it. Works through loaded chunks a little per tick.
  */
 final class StoredLookConverter {
 
@@ -39,9 +38,6 @@ final class StoredLookConverter {
     /** Queues everything that is loaded now; its entities won't fire a load event again. */
     void start() {
         for (World world : plugin.getServer().getWorlds()) {
-            if (!service.worldEnabled(world)) {
-                continue;
-            }
             for (Chunk chunk : world.getLoadedChunks()) {
                 add(chunk);
             }
@@ -50,9 +46,6 @@ final class StoredLookConverter {
     }
 
     void add(Chunk chunk) {
-        if (!service.worldEnabled(chunk.getWorld())) {
-            return;
-        }
         queue.add(new Spot(chunk.getWorld().getUID(), chunk.getX(), chunk.getZ()));
         if (task == null) {
             task = plugin.getServer().getScheduler().runTaskTimer(plugin, this::work, 1, 1);
@@ -95,6 +88,6 @@ final class StoredLookConverter {
             return;
         }
         // a chest's own half: the other one may belong to a chunk that isn't loaded
-        service.convert(holder instanceof org.bukkit.block.Chest chest ? chest.getBlockInventory() : holder.getInventory());
+        service.clean(holder instanceof org.bukkit.block.Chest chest ? chest.getBlockInventory() : holder.getInventory());
     }
 }

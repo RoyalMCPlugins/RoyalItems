@@ -26,7 +26,7 @@ public final class FormattingRule {
     private final Map<String, String> tierRarity;  // material name prefix -> rarity id (longest set wins)
     private final String nameTemplate;
     private final List<String> loreTemplate;
-    private final Map<String, String> extraTags;   // PDC tags beyond item_id; values may hold placeholders
+    private final Map<String, String> extraTags;   // tags beyond item_id; values may hold placeholders
     private final List<String> unknownMaterials;
 
     private FormattingRule(List<Pattern> globs, Set<Material> materials, String category, String defaultRarity,
