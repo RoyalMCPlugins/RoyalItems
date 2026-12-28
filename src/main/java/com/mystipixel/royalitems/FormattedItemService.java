@@ -47,7 +47,7 @@ import java.util.logging.Logger;
 
 /**
  * RoyalItems' public API. Players are shown a name, lore and rarity on vanilla items; nothing is stored on
- * the items, so ask here which entry, rarity or fuel a stack is. Versions up to 2026.52 did store it, and
+ * the items, so ask here which entry, rarity or fuel a stack is. Older versions did store it, and
  * items that still carry that data are turned back into vanilla ones.
  *
  * <p>Get it from the ServicesManager: {@code getServicesManager().load(FormattedItemService.class)}.
@@ -62,7 +62,7 @@ public final class FormattedItemService {
     /** Tag holding the item's rarity id, lower case ({@code rare}). */
     public static final String RARITY = "rarity";
 
-    // what versions up to 2026.52 stored next to the tags: hashes of the name, lore and border they wrote
+    // what older versions stored next to the tags: hashes of the name, lore and border they wrote
     private static final String NAME_STAMP = "_ri_name";
     private static final String LORE_STAMP = "_ri_lore";
     private static final String STYLE_STAMP = "_ri_style";
