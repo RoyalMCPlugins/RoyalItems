@@ -1,5 +1,6 @@
 package com.mystipixel.royalitems;
 
+import io.papermc.paper.persistence.PersistentDataContainerView;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -513,7 +514,7 @@ public final class FormattedItemService {
         if (look == null || !stack.hasItemMeta()) {
             return look;
         }
-        if (!stack.getPersistentDataContainer().isEmpty()) {
+        if (hasPluginData(stack.getPersistentDataContainer())) {
             return null;
         }
         ItemMeta meta = stack.getItemMeta();
@@ -522,6 +523,10 @@ public final class FormattedItemService {
             return null;
         }
         return isLodestoneCompass(meta) ? new Look(null, look.lore(), look.tooltipStyle(), look.tags()) : look;
+    }
+
+    private static boolean hasPluginData(PersistentDataContainerView data) {
+        return !data.isEmpty() && !data.getKeys().stream().allMatch(key -> Look.isNote(key.toString()));
     }
 
     /** The look of a material by its key ({@code coal}), or null. Any thread. */
@@ -658,7 +663,7 @@ public final class FormattedItemService {
         if (byMaterial.get(stack.getType()) == null) {
             return SkipReason.NO_DEFINITION;
         }
-        if (!meta.getPersistentDataContainer().isEmpty()) {
+        if (hasPluginData(meta.getPersistentDataContainer())) {
             return SkipReason.PLUGIN_DATA;
         }
         if (meta.hasLore()) {

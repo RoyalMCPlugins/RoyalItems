@@ -139,6 +139,17 @@ class FormattedItemServiceTest {
         assertNull(service.shown(null));
     }
 
+    @Test void gearEnchantedAtTheRoyalEnchantingTableKeepsItsLook() throws Exception {
+        define(Material.COAL, "Coal", List.of("COMMON"), Map.of());
+        StackState marked = new StackState(Material.COAL, ItemMeta.class);
+        marked.tags.put(new NamespacedKey("royalenchanting", "rewarded"), "");
+        assertNotNull(service.lookFor(marked.stack));
+        assertNull(service.skipReason(marked.stack));
+        marked.tags.put(new NamespacedKey("other", "id"), "");
+        assertNull(service.lookFor(marked.stack));
+        assertEquals(FormattedItemService.SkipReason.PLUGIN_DATA, service.skipReason(marked.stack));
+    }
+
     @Test void nothingIsShownWhileSwitchedOff() throws Exception {
         World lobby = mock(World.class);
         when(lobby.getName()).thenReturn("LOBBY");
@@ -302,6 +313,7 @@ class FormattedItemServiceTest {
             doAnswer(i -> { lore = i.getArgument(0); return null; }).when(meta).lore(nullable(List.class));
             when(meta.hasLore()).thenAnswer(i -> lore != null && !lore.isEmpty());
             when(pdc.has(any(NamespacedKey.class))).thenAnswer(i -> tags.containsKey(i.<NamespacedKey>getArgument(0)));
+            when(pdc.getKeys()).thenAnswer(i -> Set.copyOf(tags.keySet()));
             when(pdc.isEmpty()).thenAnswer(i -> tags.isEmpty());
             doAnswer(i -> { tags.remove(i.getArgument(0)); return null; }).when(pdc).remove(any(NamespacedKey.class));
             if (meta instanceof org.bukkit.inventory.meta.CompassMeta compass) {

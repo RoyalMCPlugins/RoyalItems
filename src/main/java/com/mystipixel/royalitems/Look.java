@@ -19,6 +19,14 @@ record Look(Component name, List<Component> lore, String tooltipStyle, Map<Strin
     /** Plugin data on a shown stack, so that one a creative client sends back is recognised. */
     static final String SHOWN_TAG = "_ri_shown";
 
+    // RoyalEnchanting notes on gear which enchants have paid their rewards; the item is still a vanilla one
+    private static final String NOTES = "royalenchanting";
+
+    /** Whether plugin data under this key is only a note on a vanilla item and doesn't make it a custom one. */
+    static boolean isNote(String key) {
+        return key.startsWith(NOTES + ":");
+    }
+
     /**
      * Whether a custom name is one a player typed in an anvil: text without any style. A menu button's name
      * is styled, and its filler's is blank.
