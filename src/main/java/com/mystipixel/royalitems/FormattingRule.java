@@ -13,7 +13,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Dresses a family of items from one config block. Matches by glob ({@code *_SWORD}) or explicit list,
+ * Describes a family of items from one config block. Matches by glob ({@code *_SWORD}) or explicit list,
  * picks a rarity (flat or by tier prefix, {@code DIAMOND_} -> rare), and fills name/lore templates.
  * Placeholders: %name% %type% %rarity% %rarity_color% %material% %category% %category_upper%.
  */

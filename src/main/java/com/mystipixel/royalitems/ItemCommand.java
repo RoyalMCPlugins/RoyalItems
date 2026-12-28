@@ -85,26 +85,15 @@ public final class ItemCommand implements CommandExecutor, TabCompleter {
                 for (Map.Entry<String, String> tag : def.tags().entrySet()) {
                     if (!tag.getKey().equals(FormattedItemService.ITEM_ID)
                             && !tag.getKey().equals(FormattedItemService.FUEL_ID)) {
-                        String value = service.getTag(held, tag.getKey());
-                        if (value == null) {
-                            messages.send(sender, "inspect.tag-missing", "tag", tag.getKey());
-                        } else {
-                            messages.send(sender, "inspect.tag", "tag", tag.getKey(), "value", value);
-                        }
+                        messages.send(sender, "inspect.tag", "tag", tag.getKey(), "value", tag.getValue());
                     }
                 }
             }
         }
-        String state;
-        if (service.isFormattedItem(held)) {
-            state = messages.get("inspect.states.still-stored");
-        } else if (id != null) {
-            state = messages.get("inspect.states.shown");
-        } else {
-            state = messages.get("inspect.states.not-shown", "reason", skipReason(service.skipReason(held), held));
-        }
+        String state = id != null ? messages.get("inspect.states.shown")
+                : messages.get("inspect.states.not-shown", "reason", skipReason(service.skipReason(held), held));
         messages.send(sender, "inspect.state", "state", state);
-        if (id != null && !service.isFormattedItem(held) && !plugin.showsTo(player)) {
+        if (id != null && !plugin.showsTo(player)) {
             messages.send(sender, "inspect.not-to-you");
         }
         // the border goes by the lore a player sees

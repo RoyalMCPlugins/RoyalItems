@@ -25,12 +25,10 @@ inspect:
   item-id: "&7item_id:  &f%id%%fuel%"
   fuel-id: "&7   fuel_id: &f%fuel%"
   tag: "&7%tag%: &f%value%"
-  tag-missing: "&7%tag%: &e(not on this item yet)"
   # %state% is one of the states below
   state: "&7State:    %state%"
   states:
     shown: "&avanilla item, shown with this name and lore"
-    still-stored: "&estill has the name and lore an older version stored; turns vanilla on the next pickup or container close"
     # %reason% is one of the reasons below
     not-shown: "&eshown as it is: %reason%"
   not-to-you: "&7          &eYou see the vanilla item: you are in creative mode or a disabled world, or nothing here can show it."
@@ -39,7 +37,7 @@ inspect:
     switched-off: "RoyalItems is switched off (enabled: false in config.yml)"
     no-definition: "no entry or rule covers %material%"
     vanilla-state: "its vanilla state is its identity (potion, book, head, banner, …)"
-    plugin-data: "another plugin owns it (it carries plugin data)"
+    plugin-data: "it carries plugin data, so it isn't a plain vanilla item"
     has-lore: "it already has lore"
     custom-name: "it already has a styled name"
     custom-item-name: "it already has a custom item name, model or border, or its tooltip is hidden"
