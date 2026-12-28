@@ -3,7 +3,7 @@ version: ${version}
 main: com.mystipixel.royalitems.RoyalItemsPlugin
 api-version: '26.2'
 author: Mystipixel
-description: Dresses vanilla drops with lore and a PDC identity (item_id / fuel_id) for RoyalMC.
+description: Dresses vanilla drops with lore and a PDC identity (item_id / fuel_id).
 # PacketEvents and eco show names and lore with look: sent; PacketEvents also draws the universal tooltip
 # borders. Both optional; when present they enable first so their APIs are ready.
 softdepend: [packetevents, eco]

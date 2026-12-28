@@ -86,9 +86,6 @@ the code upgrade. Subsequent configuration edits use `/royalitems reload`.
 - API definitions and collections are immutable; reserved identity keys cannot be overwritten in config.
 - Rarity detection accepts decorated standalone labels such as `[EPIC]`.
 
-The companion RoyalMinions change checks RoyalItems' settings before delivering output. It works
-with the existing `worldEnabled(World)` API; no hard dependency is introduced.
-
 ## Configuration behavior
 
 `item_id`, `def_hash` and keys starting with `_ri_` are reserved. Extra tag names must be lowercase
@@ -109,7 +106,7 @@ different metadata until they pass through formatting.
    damaged tool, lodestone compass and charged crossbow before/after join and container close.
 2. Rename a newly dressed sword, change its configured lore, reload, and confirm the name survives.
 3. Remove a fuel/extra tag and verify existing stacks lose it while foreign PDC remains intact.
-4. Toggle the master switch and world exclusions; collect RoyalMinions output in each world.
+4. Toggle the master switch and world exclusions, and check items in each world.
 5. Change the sweep interval, then turn it off; reload each time. Test tooltip borders with
    PacketEvents installed and absent, and with the actual resource pack.
 6. Introduce malformed YAML, reload, and confirm the previous catalog continues to work.

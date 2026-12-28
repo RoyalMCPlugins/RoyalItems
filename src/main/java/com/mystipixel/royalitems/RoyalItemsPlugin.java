@@ -23,8 +23,7 @@ import java.util.logging.Level;
  */
 public final class RoyalItemsPlugin extends JavaPlugin {
 
-    // TODO: register at https://bstats.org and set this (0 = inert)
-    private static final int BSTATS_PLUGIN_ID = 0;
+    private static final int BSTATS_PLUGIN_ID = 36327;
 
     private FormattedItemService service;
 
@@ -231,9 +230,6 @@ public final class RoyalItemsPlugin extends JavaPlugin {
     }
 
     private void setupMetrics() {
-        if (BSTATS_PLUGIN_ID <= 0) {
-            return;
-        }
         Metrics metrics = new Metrics(this, BSTATS_PLUGIN_ID);
         metrics.addCustomChart(new SingleLineChart("formatted_items", () -> service.all().size()));
         metrics.addCustomChart(new SimplePie("format_on_join",

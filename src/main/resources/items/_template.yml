@@ -9,7 +9,7 @@
 #              (e.g. "&8Collection Item" / "&f&lCOMMON")
 #   category : config.yml auto-lore.default-category, "Collection Item" by default
 #   material : the key upper-cased (override only when it differs from the key)
-#   fuel     : sets a fuel_id tag so RoyalMinions treats the item as minion fuel
+#   fuel     : sets a fuel_id tag for minion plugins that read it
 #   tags     : any extra PDC identity, key: value
 # Names/lore take legacy '&' codes or MiniMessage (<red>, <#ff00ff>, <gradient:..>).
 
@@ -28,7 +28,7 @@ formatted-items:
   #     - ""
   #     - "&5&lEPIC ARTIFACT"
 
-  # A fuel item (RoyalMinions reads fuel_id):
+  # A fuel item (for minion plugins that read fuel_id):
   # example_fuel:
   #   material: BLAZE_POWDER          # only needed because the key isn't the material name
   #   fuel: blaze_powder
