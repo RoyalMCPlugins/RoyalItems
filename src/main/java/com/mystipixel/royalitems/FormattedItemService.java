@@ -10,7 +10,6 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.AxolotlBucketMeta;
 import org.bukkit.inventory.meta.BannerMeta;
@@ -28,8 +27,6 @@ import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.inventory.meta.SuspiciousStewMeta;
 import org.bukkit.inventory.meta.TropicalFishBucketMeta;
 import org.bukkit.inventory.meta.WritableBookMeta;
-import org.bukkit.persistence.PersistentDataContainer;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 
 import java.io.File;
@@ -47,8 +44,7 @@ import java.util.logging.Logger;
 
 /**
  * RoyalItems' public API. Players are shown a name, lore and rarity on vanilla items; nothing is stored on
- * the items, so ask here which entry, rarity or fuel a stack is. Older versions did store it, and
- * items that still carry that data are turned back into vanilla ones.
+ * the items, so ask here which entry, rarity or fuel a stack is.
  *
  * <p>Get it from the ServicesManager: {@code getServicesManager().load(FormattedItemService.class)}.
  *
@@ -62,18 +58,12 @@ public final class FormattedItemService {
     /** Tag holding the item's rarity id, lower case ({@code rare}). */
     public static final String RARITY = "rarity";
 
-    // what older versions stored next to the tags: hashes of the name, lore and border they wrote
-    private static final String NAME_STAMP = "_ri_name";
-    private static final String LORE_STAMP = "_ri_lore";
-    private static final String STYLE_STAMP = "_ri_style";
-    private static final Set<String> OLD_STYLES = Set.of("common", "uncommon", "rare", "epic", "legendary", "mythic");
-
     private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacyAmpersand();
     private static final MiniMessage MINI = MiniMessage.miniMessage();
 
     private final Plugin plugin;
     private final Logger logger;
-    private final NamespacedKey itemIdKey;
+    private final NamespacedKey shownKey;
 
     private boolean globalEnabled = true;
     private boolean customTooltipStyles;
@@ -89,12 +79,6 @@ public final class FormattedItemService {
     private final Map<Material, FormattedItemDefinition> byMaterial = new EnumMap<>(Material.class);
     // parsed name and lore per definition
     private final Map<FormattedItemDefinition, Rendered> rendered = new java.util.IdentityHashMap<>();
-    // stamps of every name the catalog renders, to recognise one of ours copied onto an entity
-    private final Set<String> nameStamps = new HashSet<>();
-    // the plain English names in it, to recognise one written while its item had another rarity
-    private final Set<String> automaticNames = new HashSet<>();
-    // concurrent: getTag/getFuelId are public and may be called off-thread
-    private final Map<String, NamespacedKey> tagKeys = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<String, Rarity> rarities = new HashMap<>();
     private final List<FormattingRule> rules = new ArrayList<>();       // expanded over materials at load
 
@@ -106,7 +90,7 @@ public final class FormattedItemService {
     public FormattedItemService(Plugin plugin) {
         this.plugin = plugin;
         this.logger = plugin.getLogger();
-        this.itemIdKey = key(ITEM_ID);
+        this.shownKey = new NamespacedKey(plugin, Look.SHOWN_TAG);
     }
 
     /**
@@ -133,8 +117,6 @@ public final class FormattedItemService {
         byId.clear(); byId.putAll(next.byId);
         byMaterial.clear(); byMaterial.putAll(next.byMaterial);
         rendered.clear(); rendered.putAll(next.rendered);
-        nameStamps.clear(); nameStamps.addAll(next.nameStamps);
-        automaticNames.clear(); automaticNames.addAll(next.automaticNames);
         rarities.clear(); rarities.putAll(next.rarities);
         rules.clear(); rules.addAll(next.rules);
         disabledWorlds.clear(); disabledWorlds.addAll(next.disabledWorlds);
@@ -376,25 +358,17 @@ public final class FormattedItemService {
                     + ". RoyalItems describes each vanilla item once; use an items plugin for a custom item.");
             return false;
         }
-        Rendered look = render(def);
-        rendered.put(def, look);
+        rendered.put(def, render(def));     // throws on broken text, before anything is published
         byId.put(def.id(), def);
         byMaterial.put(def.material(), def);
-        if (look.name() != null) {
-            nameStamps.add(look.englishStamp());
-            if (def.translationKey() != null) {
-                automaticNames.add(def.vanillaName());
-            }
-        }
         return true;
     }
 
     private void validateTag(String tag) {
         if (!tag.matches("[a-z0-9._/-]+")) throw new IllegalArgumentException("Invalid lowercase identity tag: " + tag);
-        if (tag.equals(ITEM_ID) || tag.equals("def_hash") || tag.startsWith("_ri_")) {
+        if (tag.equals(ITEM_ID)) {
             throw new IllegalArgumentException("Reserved RoyalItems tag: " + tag);
         }
-        key(tag); // throws on an invalid key before any definition is published
     }
 
     private static String title(String raw) {
@@ -515,11 +489,6 @@ public final class FormattedItemService {
         return globalEnabled && (world == null || !disabledWorlds.contains(world.getName().toLowerCase(Locale.ROOT)));
     }
 
-    /** Whether {@code stack} still carries data an older version stored on it. Never true for a vanilla item. */
-    public boolean isFormattedItem(ItemStack stack) {
-        return storedId(stack) != null;
-    }
-
     /** The entry whose name and lore {@code stack} is shown with, or null if it is shown as it is. */
     public String getItemId(ItemStack stack) {
         return getTag(stack, ITEM_ID);
@@ -532,11 +501,6 @@ public final class FormattedItemService {
     /** The rarity id of the stack's entry ({@code rare}), or null for a stack that is shown as it is. */
     public String getRarity(ItemStack stack) {
         return getItemId(stack) == null ? null : getTag(stack, RARITY);
-    }
-
-    // the id an older version stored on the item
-    private String storedId(ItemStack stack) {
-        return readTag(stack, itemIdKey);
     }
 
     /** What players are shown on {@code stack}, or null when it is shown as it is. Any thread. */
@@ -570,7 +534,6 @@ public final class FormattedItemService {
      * For display only: never hand it out.
      */
     public ItemStack shown(ItemStack stack) {
-        stack = formatIfSupported(stack);
         Look look = lookFor(stack);
         if (look == null) {
             return stack == null ? null : stack.clone();
@@ -589,7 +552,8 @@ public final class FormattedItemService {
      * client sends whole items back, and one that has just switched still holds what it was shown.
      */
     public ItemStack withoutShownLook(ItemStack stack) {
-        if (readTag(stack, key(Look.SHOWN_TAG)) == null) {
+        if (stack == null || !stack.hasItemMeta()
+                || !stack.getPersistentDataContainer().has(shownKey)) {
             return stack;
         }
         // a look is only put on an item without a name, lore or style of its own in these places
@@ -598,110 +562,38 @@ public final class FormattedItemService {
         meta.itemName(null);
         meta.lore(null);
         meta.setTooltipStyle(null);
-        meta.getPersistentDataContainer().remove(key(Look.SHOWN_TAG));
+        meta.getPersistentDataContainer().remove(shownKey);
         copy.setItemMeta(meta);
         return copy;
     }
 
     /**
-     * Whether {@code stack} is the vanilla item with nothing added but, at most, what an older RoyalItems
-     * stored on it. False for a renamed, enchanted, damaged or filled item and for another plugin's.
+     * Whether {@code stack} is the vanilla item with nothing added. False for a renamed, enchanted, damaged or
+     * filled item and for another plugin's.
      */
     public boolean isPlain(ItemStack stack) {
-        if (stack == null || stack.getType().isAir()) {
-            return false;
-        }
-        ItemStack bare = strip(stack);
-        return !bare.hasItemMeta() || bare.isSimilar(new ItemStack(bare.getType()));
-    }
-
-    /** {@code stack} without the name, lore, border and tags an older version stored, or {@code stack} itself. */
-    public ItemStack strip(ItemStack stack) {
-        return storedId(stack) == null ? stack : undress(stack);
+        return stack != null && !stack.getType().isAir()
+                && (!stack.hasItemMeta() || stack.isSimilar(new ItemStack(stack.getType())));
     }
 
     /** A tag of the stack's entry by name ({@code fuel_id}), or null. */
     public String getTag(ItemStack stack, String tag) {
-        String stored = readTag(stack, key(tag));
-        if (stored != null || storedId(stack) != null) {
-            return stored;
-        }
         Look look = lookFor(stack);
         return look == null ? null : look.tags().get(tag);
     }
 
-    private String readTag(ItemStack stack, NamespacedKey k) {
-        if (stack == null || !stack.hasItemMeta()) {
-            return null;
-        }
-        // the read-only view avoids the full meta copy getItemMeta() would make
-        return stack.getPersistentDataContainer().get(k, PersistentDataType.STRING);
-    }
-
-    /** {@code amount} of the vanilla item this entry describes, or null if there is no such entry. */
-    public ItemStack format(String id, int amount) {
-        FormattedItemDefinition def = byId(id);
-        return def == null ? null : new ItemStack(def.material(), Math.max(1, amount));
-    }
-
     /**
-     * The vanilla item behind a stack an older version stored its name and lore on, also while RoyalItems is
-     * switched off. Everything else comes back as the same object, so a caller can use this to compare or
-     * merge stacks without checking the RoyalItems version.
+     * Returns {@code stack} itself.
+     *
+     * @deprecated RoyalItems doesn't change items. Still here because other plugins look this method up and
+     *     would otherwise do without the rest of the service.
      */
+    @Deprecated
     public ItemStack formatIfSupported(ItemStack stack) {
-        if (stack == null || stack.getType().isAir()) {
-            return stack;
-        }
-        if (storedId(stack) != null) {
-            return undress(stack);
-        }
-        ItemStack seen = withoutShownLook(stack);
-        FormattedItemDefinition def = seen == stack ? byMaterial.get(stack.getType()) : null;
-        ItemStack healed = def == null ? null : withoutOrphanName(stack, def);
-        return healed == null ? seen : healed;
+        return stack;
     }
 
-    /** The same as {@link #formatIfSupported(ItemStack)}: old data goes in every world. */
-    public ItemStack formatIfSupported(ItemStack stack, World world) {
-        return formatIfSupported(stack);
-    }
-
-    // A clone without what we stored: the name, lore and border while they are still what we wrote, and
-    // everything in our namespace. What a player or another plugin changed since stays.
-    private ItemStack undress(ItemStack stack) {
-        ItemStack updated = stack.clone();
-        ItemMeta meta = updated.getItemMeta();
-        if (meta == null) {
-            return stack;
-        }
-        PersistentDataContainer pdc = meta.getPersistentDataContainer();
-        String nameStamp = pdc.get(key(NAME_STAMP), PersistentDataType.STRING);
-        Component customName = meta.displayName();
-        if (customName != null && wroteAsCustomName(nameStamp, customName)) {
-            meta.displayName(null);
-        }
-        if (meta.hasItemName() && fingerprint(meta.itemName()).equals(nameStamp)) {
-            meta.itemName(null);
-        }
-        if (wroteLore(pdc, meta.lore())) {
-            meta.lore(null);
-        }
-        NamespacedKey style = meta.getTooltipStyle();
-        if (style != null && wroteStyle(pdc.get(key(STYLE_STAMP), PersistentDataType.STRING), style)) {
-            meta.setTooltipStyle(null);
-        }
-        for (NamespacedKey tag : pdc.getKeys()) {
-            if (tag.getNamespace().equals(itemIdKey.getNamespace())) {
-                pdc.remove(tag);
-            }
-        }
-        updated.setItemMeta(meta);
-        return updated;
-    }
-
-    // englishStamp: the name as versions before 2026.52 wrote it, without the translation
-    private record Rendered(Component name, List<Component> lore, String englishStamp) {
+    private record Rendered(Component name, List<Component> lore) {
     }
 
     private static Rendered render(FormattedItemDefinition def) {
@@ -717,144 +609,12 @@ public final class FormattedItemService {
             lines.add(text(line));
         }
         List<Component> lore = lines.isEmpty() ? null : List.copyOf(lines);
-        return new Rendered(name, lore, fingerprint(english));
-    }
-
-    // text() always sets italics explicitly off
-    private static boolean styledByUs(Component name) {
-        return name != null && name.decoration(TextDecoration.ITALIC) == TextDecoration.State.FALSE;
-    }
-
-    // Whether a custom_name is the name we stamped or, on a v0.1 item without a stamp, any name with italics
-    // explicitly off (anvil renames are unstyled). With a stamp any other name is the player's, styled or not.
-    private static boolean wroteAsCustomName(String nameStamp, Component customName) {
-        return nameStamp == null ? styledByUs(customName) : nameStamp.equals(fingerprint(customName));
-    }
-
-    // v0.1 didn't note the lore it wrote. Ours has italics off on every line and ends with the rarity.
-    private boolean wroteLore(PersistentDataContainer pdc, List<Component> lore) {
-        if (lore == null || lore.isEmpty()) {
-            return false;
-        }
-        String stamp = pdc.get(key(LORE_STAMP), PersistentDataType.STRING);
-        if (stamp != null) {
-            return stamp.equals(loreFingerprint(lore));
-        }
-        String last = plain(lore.getLast()).toUpperCase(Locale.ROOT);
-        return lore.stream().allMatch(line -> styledByUs(line) || plain(line).isEmpty())
-                && rarities.values().stream().map(r -> plain(text(r.display())).toUpperCase(Locale.ROOT))
-                .anyMatch(rarity -> !rarity.isBlank() && last.contains(rarity));
-    }
-
-    // without a stamp only the six borders the first versions shipped are safe to call ours
-    private static boolean wroteStyle(String stamp, NamespacedKey style) {
-        return stamp != null ? stamp.equals(style.asString())
-                : style.getNamespace().equals("royalitems") && OLD_STYLES.contains(style.getKey());
-    }
-
-    // A stack whose only custom data is the name we write, with our identity lost: a placed entity or
-    // block entity took the name and gave it back on the drop (boats, minecarts, armor stands, shulker
-    // boxes, items dressed before 2026.52). Returns a copy without that name, or null if it isn't one.
-    private ItemStack withoutOrphanName(ItemStack stack, FormattedItemDefinition def) {
-        ItemMeta meta = stack.hasItemMeta() ? stack.getItemMeta() : null;
-        if (meta == null || !meta.hasDisplayName()) {
-            return null;
-        }
-        Rendered look = rendered.computeIfAbsent(def, FormattedItemService::render);
-        if (look.name() == null || !(look.englishStamp().equals(fingerprint(meta.displayName()))
-                || (def.translationKey() != null && isAutomaticName(meta.displayName(), def.vanillaName())))) {
-            return null;
-        }
-        ItemStack copy = stack.clone();
-        ItemMeta bare = copy.getItemMeta();
-        bare.displayName(null);
-        copy.setItemMeta(bare);
-        return looksCustom(copy) ? null : copy;
-    }
-
-    /**
-     * Whether {@code name} is exactly a name RoyalItems renders for some item: such a name on an entity
-     * was copied there from an item dressed before 2026.52, not given by a player.
-     */
-    public boolean isRenderedName(Component name) {
-        if (name == null || nameStamps.isEmpty()) {
-            return false;
-        }
-        if (nameStamps.contains(fingerprint(name))) {
-            return true;
-        }
-        String plain = plain(name);
-        return automaticNames.contains(plain) && isAutomaticName(name, plain);
-    }
-
-    // Whether name is the automatic name of an item called vanillaName in any rarity: the item may have
-    // had another one when it was dressed. White is what the plugin's own defaults used.
-    private boolean isAutomaticName(Component name, String vanillaName) {
-        if (!styledByUs(name) || !plain(name).equals(vanillaName)) {
-            return false;
-        }
-        String print = fingerprint(name);
-        return print.equals(fingerprint(text(Rarity.DEFAULT.color() + vanillaName)))
-                || rarities.values().stream().anyMatch(r -> print.equals(fingerprint(text(r.color() + vanillaName))));
-    }
-
-    private static String plain(Component name) {
-        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(name);
+        return new Rendered(name, lore);
     }
 
     private static boolean isLodestoneCompass(ItemMeta meta) {
         // isLodestoneTracked stays true after the lodestone is broken; vanilla still names it then.
         return meta instanceof CompassMeta compass && (compass.hasLodestone() || compass.isLodestoneTracked());
-    }
-
-    private static String fingerprint(Component component) {
-        return digest(component == null ? "null" : net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(component));
-    }
-
-    private static String loreFingerprint(List<Component> lines) {
-        return digest(lines == null || lines.isEmpty() ? "null" : lines.stream().map(FormattedItemService::fingerprint)
-                .collect(java.util.stream.Collectors.joining("\n")));
-    }
-
-    private static String digest(String value) {
-        try {
-            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
-                    .digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-        } catch (java.security.NoSuchAlgorithmException ex) {
-            throw new AssertionError("Java must provide SHA-256", ex);
-        }
-    }
-
-    /** Turns old stored items in a player's inventory and ender chest back into vanilla ones; returns how many. */
-    int cleanPlayer(Player player) {
-        return player.isOnline() ? clean(player.getInventory()) + clean(player.getEnderChest()) : 0;
-    }
-
-    /** The same for any inventory. Writes back only the slots that changed. */
-    int clean(org.bukkit.inventory.Inventory inventory) {
-        ItemStack[] contents = inventory.getContents();
-        int changed = 0;
-        for (int i = 0; i < contents.length; i++) {
-            ItemStack after = formatIfSupported(contents[i]);
-            if (after != contents[i]) {
-                inventory.setItem(i, after);
-                changed++;
-            }
-        }
-        return changed;
-    }
-
-    // an orphan name aside: nothing else a player or plugin put on the stack
-    private static boolean looksCustom(ItemStack stack) {
-        if (!stack.hasItemMeta()) {
-            return false;
-        }
-        if (!stack.getPersistentDataContainer().isEmpty()) {
-            return true;
-        }
-        ItemMeta meta = stack.getItemMeta();
-        return meta.hasDisplayName() || meta.hasLore() || meta.hasItemName() || meta.hasItemModel()
-                || meta.hasCustomModelDataComponent() || hasDynamicState(meta);
     }
 
     // Items whose vanilla name or state is their identity; left alone, even by a catch-all rule.
@@ -906,10 +666,6 @@ public final class FormattedItemService {
         }
         return meta.hasDisplayName() && !Look.typedByPlayer(meta.displayName())
                 ? SkipReason.CUSTOM_NAME : SkipReason.CUSTOM_ITEM_NAME;
-    }
-
-    private NamespacedKey key(String name) {
-        return tagKeys.computeIfAbsent(name, n -> new NamespacedKey(plugin, n));
     }
 
     public Collection<FormattedItemDefinition> all() {

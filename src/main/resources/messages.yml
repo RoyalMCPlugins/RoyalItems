@@ -30,7 +30,6 @@ inspect:
   state: "&7State:    %state%"
   states:
     shown: "&avanilla item, shown with this name and lore"
-    still-stored: "&estill has the name and lore an older version stored; turns vanilla on the next pickup or container close"
     # %reason% is one of the reasons below
     not-shown: "&eshown as it is: %reason%"
   not-to-you: "&7          &eYou see the vanilla item: you are in creative mode or a disabled world, or nothing here can show it."

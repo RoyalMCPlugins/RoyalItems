@@ -30,8 +30,6 @@ public final class RoyalItemsPlugin extends JavaPlugin {
     private Object tooltipBorders;
     private Object lookPackets;
     private Object lookEco;     // nor an eco type
-    private StoredLookConverter converter;
-    private FormatListener listener;
     private MessageManager messages;
     private boolean lookHidden;     // nothing installed that can show it
     private final java.util.Set<java.util.UUID> audience = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -57,8 +55,7 @@ public final class RoyalItemsPlugin extends JavaPlugin {
         }
 
         getServer().getServicesManager().register(FormattedItemService.class, service, this, ServicePriority.Normal);
-        listener = new FormatListener(this, service);
-        getServer().getPluginManager().registerEvents(listener, this);
+        getServer().getPluginManager().registerEvents(new PlayerListener(this, service), this);
 
         messages = new MessageManager(this);
         ItemCommand command = new ItemCommand(this, service, messages);
@@ -109,10 +106,6 @@ public final class RoyalItemsPlugin extends JavaPlugin {
     }
 
     private void stopLook() {
-        if (converter != null) {
-            converter.stop();
-            converter = null;
-        }
         try {
             if (lookPackets != null) LookPackets.disable(lookPackets);
             if (lookEco != null) LookEco.disable(lookEco);
@@ -127,8 +120,6 @@ public final class RoyalItemsPlugin extends JavaPlugin {
     // eco rewrites every outgoing item itself, so with eco installed the look goes through it. eco leaves out
     // items without data unless its config says otherwise, and PacketEvents covers those.
     private void setupLook() {
-        converter = new StoredLookConverter(this, service, listener::cleanEntity);
-        converter.start();
         lookHidden = false;
         if (!service.worldEnabled(null)) {
             return;
@@ -166,12 +157,6 @@ public final class RoyalItemsPlugin extends JavaPlugin {
     void warnIfLookHidden(org.bukkit.entity.Player player) {
         if (lookHidden && player.hasPermission("royalitems.admin")) {
             messages.send(player, "look-hidden");
-        }
-    }
-
-    void convertChunk(org.bukkit.Chunk chunk) {
-        if (converter != null) {
-            converter.add(chunk);
         }
     }
 
@@ -270,10 +255,7 @@ public final class RoyalItemsPlugin extends JavaPlugin {
         long delay = 1;     // one player per tick
         for (org.bukkit.entity.Player player : getServer().getOnlinePlayers()) {
             getServer().getScheduler().runTaskLater(this, () -> {
-                if (player.isOnline()) {
-                    service.cleanPlayer(player);
-                    resend(player);
-                }
+                if (player.isOnline()) resend(player);
             }, delay++);
         }
     }

@@ -1,8 +1,6 @@
 package com.mystipixel.royalitems;
 
-import org.bukkit.Chunk;
 import org.bukkit.Server;
-import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.scheduler.BukkitScheduler;
@@ -41,7 +39,6 @@ class RuntimeReloadTest {
         when(plugin.getLogger()).thenReturn(java.util.logging.Logger.getAnonymousLogger());
         when(service.worldEnabled(null)).thenReturn(true);
         field("service", service);
-        field("listener", new FormatListener(plugin, service));
         field("audience", ConcurrentHashMap.newKeySet());
         doCallRealMethod().when(plugin).reloadFormatting();
         Files.writeString(directory.resolve("config.yml"), "enabled: true\n");
@@ -51,16 +48,6 @@ class RuntimeReloadTest {
         var field = RoyalItemsPlugin.class.getDeclaredField(name);
         field.setAccessible(true);
         field.set(plugin, value);
-    }
-
-    @Test void theCleanUpRunsAlsoWhileSwitchedOff() {
-        when(service.worldEnabled(null)).thenReturn(false);
-        World world = mock(World.class);
-        when(world.getLoadedChunks()).thenReturn(new Chunk[]{});
-        when(world.getEntities()).thenReturn(List.of());
-        when(plugin.getServer().getWorlds()).thenReturn(List.of(world));
-        plugin.reloadFormatting();
-        verify(world).getLoadedChunks();
     }
 
     @Test void rejectedCatalogKeepsWhatIsShown() throws Exception {

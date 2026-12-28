@@ -95,16 +95,10 @@ public final class ItemCommand implements CommandExecutor, TabCompleter {
                 }
             }
         }
-        String state;
-        if (service.isFormattedItem(held)) {
-            state = messages.get("inspect.states.still-stored");
-        } else if (id != null) {
-            state = messages.get("inspect.states.shown");
-        } else {
-            state = messages.get("inspect.states.not-shown", "reason", skipReason(service.skipReason(held), held));
-        }
+        String state = id != null ? messages.get("inspect.states.shown")
+                : messages.get("inspect.states.not-shown", "reason", skipReason(service.skipReason(held), held));
         messages.send(sender, "inspect.state", "state", state);
-        if (id != null && !service.isFormattedItem(held) && !plugin.showsTo(player)) {
+        if (id != null && !plugin.showsTo(player)) {
             messages.send(sender, "inspect.not-to-you");
         }
         // the border goes by the lore a player sees

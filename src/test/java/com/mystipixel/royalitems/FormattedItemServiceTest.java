@@ -6,8 +6,6 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.BlockStateMeta;
-import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
@@ -115,45 +113,6 @@ class FormattedItemServiceTest {
                 .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false);
     }
 
-    private static String stamp(String method, Class<?> type, Object value) throws Exception {
-        var hash = FormattedItemService.class.getDeclaredMethod(method, type);
-        hash.setAccessible(true);
-        return (String) hash.invoke(null, value);
-    }
-
-    private static NamespacedKey royal(String key) {
-        return new NamespacedKey("royalitems", key);
-    }
-
-    /** A stack as 2026.52 stored it. */
-    private StackState stored(Material material, Class<? extends ItemMeta> metaClass, String name, String... lore) throws Exception {
-        StackState stack = new StackState(material, metaClass);
-        stack.itemName = ours(name);
-        stack.lore = Arrays.stream(lore).map(this::ours).toList();
-        stack.tags.put(royal("item_id"), material.name().toLowerCase(Locale.ROOT));
-        stack.tags.put(royal("rarity"), "common");
-        stack.tags.put(royal("def_hash"), "abc");
-        stack.tags.put(royal("_ri_owned_tags"), "item_id,rarity");
-        stack.tags.put(royal("_ri_store"), "item_name");
-        stack.tags.put(royal("_ri_name"), stamp("fingerprint", Component.class, stack.itemName));
-        stack.tags.put(royal("_ri_lore"), stamp("loreFingerprint", List.class, stack.lore));
-        stack.tags.put(royal("_ri_style"), "");
-        return stack;
-    }
-
-    /** The same from before 2026.52, with our name as a custom name. */
-    private StackState legacy(Material material, String name, String... lore) throws Exception {
-        StackState stack = stored(material, ItemMeta.class, name, lore);
-        stack.name = stack.itemName;
-        stack.itemName = null;
-        stack.tags.remove(royal("_ri_store"));
-        return stack;
-    }
-
-    private StackState cleaned(StackState stack) {
-        return states.get(service.formatIfSupported(stack.stack));
-    }
-
     private static void assertVanilla(StackState stack) {
         assertEquals(Map.of(), stack.tags);
         assertNull(stack.name);
@@ -166,8 +125,6 @@ class FormattedItemServiceTest {
         define(Material.COAL, "Coal", List.of("COMMON"), Map.of("fuel_id", "coal", "rarity", "common"));
         StackState coal = new StackState(Material.COAL, ItemMeta.class);
         assertSame(coal.stack, service.formatIfSupported(coal.stack));
-        assertSame(coal.stack, service.strip(coal.stack));
-        assertFalse(service.isFormattedItem(coal.stack));
         assertEquals("coal", service.getItemId(coal.stack));
         assertEquals("coal", service.getFuelId(coal.stack));
         assertEquals("common", service.getRarity(coal.stack));
@@ -183,115 +140,18 @@ class FormattedItemServiceTest {
         assertNull(service.shown(null));
     }
 
-    @Test void aStoredStackTurnsVanillaInACopy() throws Exception {
-        define(Material.COAL, "New coal", List.of("New"), Map.of());
-        StackState old = stored(Material.COAL, ItemMeta.class, "Coal", "Old", "COMMON");
-        StackState bare = cleaned(old);
-        assertVanilla(bare);
-        assertEquals(32, bare.amount);
-        assertSame(bare.stack, service.formatIfSupported(bare.stack));
-        assertNotNull(old.itemName);                            // input untouched
-        assertTrue(service.isFormattedItem(old.stack));
-        assertEquals(ours("New coal"), service.shown(old.stack).getItemMeta().itemName());
-    }
-
-    // a removed entry, a smithing upgrade, an entry that borrowed the material: the data goes all the same
-    @Test void storedDataGoesWhateverTheCatalogSays() throws Exception {
-        assertVanilla(cleaned(stored(Material.COAL, ItemMeta.class, "Coal", "COMMON")));
-        StackState special = stored(Material.COAL, ItemMeta.class, "&5Super Coal", "EPIC");
-        special.tags.put(royal("item_id"), "super_coal");
-        assertVanilla(cleaned(special));
-    }
-
-    @Test void storedDataGoesWhileSwitchedOffAndInADisabledWorld() throws Exception {
+    @Test void nothingIsShownWhileSwitchedOff() throws Exception {
         World lobby = mock(World.class);
         when(lobby.getName()).thenReturn("LOBBY");
         this.<Set<String>>field("disabledWorlds").add("lobby");
         assertFalse(service.worldEnabled(lobby));
-        assertVanilla(states.get(service.formatIfSupported(stored(Material.COAL, ItemMeta.class, "Coal", "COMMON").stack, lobby)));
+        assertTrue(service.worldEnabled(null));
         var enabled = FormattedItemService.class.getDeclaredField("globalEnabled");
         enabled.setAccessible(true);
         enabled.set(service, false);
-        assertVanilla(cleaned(stored(Material.COAL, ItemMeta.class, "Coal", "COMMON")));
+        assertFalse(service.worldEnabled(null));
         assertEquals(FormattedItemService.SkipReason.SWITCHED_OFF,
                 service.skipReason(new StackState(Material.COAL, ItemMeta.class).stack));
-    }
-
-    @Test void damageNamesAndForeignDataSurvive() throws Exception {
-        StackState sword = stored(Material.DIAMOND_SWORD, Damageable.class, "Diamond Sword", "RARE");
-        sword.damage = 413;
-        sword.amount = 1;
-        sword.name = Component.text("Excalibur");
-        sword.style = new NamespacedKey("another", "custom");
-        sword.tags.put(new NamespacedKey("quests", "progress"), "42");
-        StackState bare = cleaned(sword);
-        assertEquals(413, bare.damage);
-        assertEquals(1, bare.amount);
-        assertEquals(Component.text("Excalibur"), bare.name);
-        assertNull(bare.itemName);
-        assertNull(bare.lore);
-        assertEquals(sword.style, bare.style);
-        assertEquals(Map.of(new NamespacedKey("quests", "progress"), "42"), bare.tags);
-    }
-
-    @Test void loreSomebodyChangedSinceStays() throws Exception {
-        StackState quest = stored(Material.DIAMOND_SWORD, Damageable.class, "Diamond Sword", "RARE");
-        quest.lore = List.of(Component.text("Quest reward"));
-        assertEquals(List.of(Component.text("Quest reward")), cleaned(quest).lore);
-    }
-
-    @Test void ourOldCustomNameGoesAndAPlayersNameStays() throws Exception {
-        assertVanilla(cleaned(legacy(Material.NAME_TAG, "&fName Tag", "COMMON")));
-        StackState renamed = legacy(Material.NAME_TAG, "&fName Tag", "COMMON");
-        renamed.name = Component.text("Frostbite").color(net.kyori.adventure.text.format.NamedTextColor.AQUA)
-                .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false);
-        assertEquals(renamed.name, cleaned(renamed).name);
-    }
-
-    // v0.1 stored no stamps: its lore is told by the styling and the rarity in the last line
-    @Test void aStackFromTheFirstVersionLosesItsNameLoreAndBorder() throws Exception {
-        this.<Map<String, Rarity>>field("rarities").put("rare", new Rarity("rare", "&9&lRARE", "&9", null));
-        StackState old = new StackState(Material.COAL, ItemMeta.class);
-        old.tags.put(royal("item_id"), "coal");
-        old.name = ours("&9Coal");
-        old.lore = List.of(ours("&7Burns for a while."), Component.empty(), ours("&9&lRARE FUEL"));
-        old.style = royal("rare");
-        assertVanilla(cleaned(old));
-
-        old.name = Component.text("Player's coal");
-        old.lore = List.of(Component.text("Quest: RARE"));
-        old.style = new NamespacedKey("ecoitems", "custom");
-        StackState bare = cleaned(old);
-        assertEquals(old.name, bare.name);
-        assertEquals(old.lore, bare.lore);
-        assertEquals(old.style, bare.style);
-        assertEquals(Map.of(), bare.tags);
-    }
-
-    // a boat, armor stand or shulker box placed before 2026.52 drops with only our old name
-    @Test void aDropCarryingOnlyOurNameLosesIt() throws Exception {
-        define(Material.ARMOR_STAND, "&fArmor Stand", List.of("Common"), Map.of());
-        StackState drop = new StackState(Material.ARMOR_STAND, ItemMeta.class);
-        drop.name = ours("&fArmor Stand");
-        assertTrue(service.isRenderedName(drop.name));
-        assertVanilla(cleaned(drop));
-        StackState renamed = new StackState(Material.ARMOR_STAND, ItemMeta.class);
-        renamed.name = Component.text("Armor Stand");                 // an anvil rename: plain text
-        assertSame(renamed.stack, service.formatIfSupported(renamed.stack));
-        assertFalse(service.isRenderedName(renamed.name));
-        StackState custom = new StackState(Material.ARMOR_STAND, ItemMeta.class);
-        custom.name = ours("&fArmor Stand");
-        custom.lore = List.of(Component.text("Theirs"));
-        assertSame(custom.stack, service.formatIfSupported(custom.stack));
-    }
-
-    // the rarity an item had when it was dressed may differ from the one it has now
-    @Test void anOldNameInAnotherRaritysColourIsRecognised() throws Exception {
-        translated(Material.ARMOR_STAND, "Armor Stand", "item.minecraft.armor_stand");
-        StackState drop = new StackState(Material.ARMOR_STAND, ItemMeta.class);
-        drop.name = ours("&fArmor Stand");
-        assertVanilla(cleaned(drop));
-        assertTrue(service.isRenderedName(drop.name));
     }
 
     private FormattedItemDefinition translated(Material material, String english, String key) throws Exception {
@@ -414,12 +274,10 @@ class FormattedItemServiceTest {
         final ItemMeta meta;
         final PersistentDataContainer pdc = mock(PersistentDataContainer.class);
         final Map<NamespacedKey, String> tags = new HashMap<>();
-        org.bukkit.block.BlockState blockState = mock(org.bukkit.block.BlockState.class);
         Component name;
         Component itemName;
         List<Component> lore;
         NamespacedKey style;
-        int damage;
         boolean lodestone;
         int amount = 32;
 
@@ -447,13 +305,12 @@ class FormattedItemServiceTest {
             when(meta.lore()).thenAnswer(i -> lore);
             doAnswer(i -> { lore = i.getArgument(0); return null; }).when(meta).lore(nullable(List.class));
             when(meta.hasLore()).thenAnswer(i -> lore != null && !lore.isEmpty());
+            when(pdc.has(any(NamespacedKey.class))).thenAnswer(i -> tags.containsKey(i.<NamespacedKey>getArgument(0)));
             when(pdc.isEmpty()).thenAnswer(i -> tags.isEmpty());
             when(pdc.getKeys()).thenAnswer(i -> Set.copyOf(tags.keySet()));
             when(pdc.get(any(NamespacedKey.class), eq(PersistentDataType.STRING))).thenAnswer(i -> tags.get(i.getArgument(0)));
             doAnswer(i -> { tags.put(i.getArgument(0), i.getArgument(2)); return null; }).when(pdc).set(any(NamespacedKey.class), eq(PersistentDataType.STRING), anyString());
             doAnswer(i -> { tags.remove(i.getArgument(0)); return null; }).when(pdc).remove(any(NamespacedKey.class));
-            if (meta instanceof BlockStateMeta block) when(block.getBlockState()).thenAnswer(i -> blockState);
-            if (meta instanceof Damageable tool) when(tool.getDamage()).thenAnswer(i -> damage);
             if (meta instanceof org.bukkit.inventory.meta.CompassMeta compass) {
                 when(compass.hasLodestone()).thenAnswer(i -> lodestone);
                 when(compass.isLodestoneTracked()).thenAnswer(i -> lodestone);
@@ -466,11 +323,9 @@ class FormattedItemServiceTest {
             copy.name = name;
             copy.itemName = itemName;
             copy.lore = lore == null ? null : List.copyOf(lore);
-            copy.damage = damage;
             copy.lodestone = lodestone;
             copy.amount = amount;
             copy.style = style;
-            copy.blockState = blockState;
             return copy;
         }
     }
