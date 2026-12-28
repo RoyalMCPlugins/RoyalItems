@@ -8,7 +8,6 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -279,7 +278,6 @@ class FormattedItemServiceTest {
         List<Component> lore;
         NamespacedKey style;
         boolean lodestone;
-        int amount = 32;
 
         StackState(Material material, Class<? extends ItemMeta> metaClass) {
             this.material = testMaterial(material);
@@ -287,8 +285,6 @@ class FormattedItemServiceTest {
             meta = mock(metaClass);
             states.put(stack, this);
             when(stack.getType()).thenReturn(this.material);
-            when(stack.getAmount()).thenAnswer(i -> amount);
-            doAnswer(i -> { amount = i.getArgument(0); return null; }).when(stack).setAmount(anyInt());
             when(stack.hasItemMeta()).thenReturn(true);
             when(stack.getItemMeta()).thenReturn(meta);
             when(stack.getPersistentDataContainer()).thenReturn(pdc);
@@ -307,9 +303,6 @@ class FormattedItemServiceTest {
             when(meta.hasLore()).thenAnswer(i -> lore != null && !lore.isEmpty());
             when(pdc.has(any(NamespacedKey.class))).thenAnswer(i -> tags.containsKey(i.<NamespacedKey>getArgument(0)));
             when(pdc.isEmpty()).thenAnswer(i -> tags.isEmpty());
-            when(pdc.getKeys()).thenAnswer(i -> Set.copyOf(tags.keySet()));
-            when(pdc.get(any(NamespacedKey.class), eq(PersistentDataType.STRING))).thenAnswer(i -> tags.get(i.getArgument(0)));
-            doAnswer(i -> { tags.put(i.getArgument(0), i.getArgument(2)); return null; }).when(pdc).set(any(NamespacedKey.class), eq(PersistentDataType.STRING), anyString());
             doAnswer(i -> { tags.remove(i.getArgument(0)); return null; }).when(pdc).remove(any(NamespacedKey.class));
             if (meta instanceof org.bukkit.inventory.meta.CompassMeta compass) {
                 when(compass.hasLodestone()).thenAnswer(i -> lodestone);
@@ -324,7 +317,6 @@ class FormattedItemServiceTest {
             copy.itemName = itemName;
             copy.lore = lore == null ? null : List.copyOf(lore);
             copy.lodestone = lodestone;
-            copy.amount = amount;
             copy.style = style;
             return copy;
         }

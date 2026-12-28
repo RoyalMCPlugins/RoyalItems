@@ -85,12 +85,7 @@ public final class ItemCommand implements CommandExecutor, TabCompleter {
                 for (Map.Entry<String, String> tag : def.tags().entrySet()) {
                     if (!tag.getKey().equals(FormattedItemService.ITEM_ID)
                             && !tag.getKey().equals(FormattedItemService.FUEL_ID)) {
-                        String value = service.getTag(held, tag.getKey());
-                        if (value == null) {
-                            messages.send(sender, "inspect.tag-missing", "tag", tag.getKey());
-                        } else {
-                            messages.send(sender, "inspect.tag", "tag", tag.getKey(), "value", value);
-                        }
+                        messages.send(sender, "inspect.tag", "tag", tag.getKey(), "value", tag.getValue());
                     }
                 }
             }

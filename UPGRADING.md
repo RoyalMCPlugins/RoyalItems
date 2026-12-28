@@ -5,16 +5,20 @@ themselves stay vanilla.
 
 ## Items stamped by an older version stay stamped
 
-This version doesn't recognise items that 2026.52.3 or older wrote a name and lore on. They keep that text and
-don't stack with vanilla ones. To clean them, do this before you update:
+This version doesn't recognise items that 2026.52.3 or older wrote a name and lore on. They keep that text,
+don't stack with vanilla ones, and no longer count as the plain item for shops, sacks, prices or fuel. To clean
+them, do this before you update:
 
 1. Make a backup and update to 2026.52.3 first. Install PacketEvents.
-2. In `config.yml` set `look: sent` and `removed-items: strip`, then restart.
-3. Items turn vanilla as players join and chunks load. Open shulker boxes that hold stamped items once.
-   `/royalitems inspect` tells you about the item in your hand.
+2. In `config.yml` set `enabled: true`, `disabled-worlds: []`, `look: sent` and `removed-items: strip`, then
+   restart. If the console says `removed-items: strip is off`, fix the entries it names and restart.
+3. Items turn vanilla as players join and chunks load. Place shulker boxes that hold stamped items and open them
+   once. Take stamped items out of bundles, jukeboxes, shelves, pots, armor stands, mobs and other plugins'
+   storage, then close your inventory. `/royalitems inspect` tells you about the item in your hand.
 4. Update to this version when the items you care about are clean.
 
 Items from an entry that borrows a material (`material:`) are cleaned too once you delete that entry in step 2.
+Items from 0.1.0 can keep their old lore if you changed that entry's lore since.
 
 ## What else changed
 
